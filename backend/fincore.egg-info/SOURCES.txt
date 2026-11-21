@@ -5,8 +5,19 @@ app/agents/__init__.py
 app/api/__init__.py
 app/core/__init__.py
 app/core/config.py
+app/core/database.py
 app/integrations/__init__.py
 app/models/__init__.py
+app/models/audit_log.py
+app/models/base.py
+app/models/enums.py
+app/models/invoice.py
+app/models/match.py
+app/models/payment.py
+app/models/paypal_connection.py
+app/models/raw_event.py
+app/models/settlement.py
+app/models/user.py
 app/repositories/__init__.py
 app/schemas/__init__.py
 app/services/__init__.py
@@ -16,3 +27,4 @@ fincore.egg-info/SOURCES.txt
 fincore.egg-info/dependency_links.txt
 fincore.egg-info/requires.txt
 fincore.egg-info/top_level.txt
+tests/test_health.py

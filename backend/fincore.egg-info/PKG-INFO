@@ -13,6 +13,7 @@ Requires-Dist: httpx
 Requires-Dist: celery
 Requires-Dist: pandas
 Requires-Dist: rapidfuzz
+Requires-Dist: cryptography
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: pytest-asyncio; extra == "dev"

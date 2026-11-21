@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     jwt_secret: str
+    encryption_key: str
 
 
 settings = Settings()  # type: ignore[call-arg]

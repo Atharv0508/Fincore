@@ -9,6 +9,7 @@ httpx
 celery
 pandas
 rapidfuzz
+cryptography
 
 [dev]
 pytest

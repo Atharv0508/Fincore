@@ -1,0 +1,27 @@
+class AppError(Exception):
+    status_code = 500
+    code = "internal_error"
+
+    def __init__(self, message: str | None = None) -> None:
+        self.message = message or self.code
+        super().__init__(self.message)
+
+
+class BadRequestError(AppError):
+    status_code = 400
+    code = "bad_request"
+
+
+class NotFoundError(AppError):
+    status_code = 404
+    code = "not_found"
+
+
+class WebhookSignatureInvalid(AppError):
+    status_code = 400
+    code = "invalid_signature"
+
+
+class UpstreamError(AppError):
+    status_code = 502  # non-2xx makes PayPal retry the webhook later
+    code = "upstream_error"

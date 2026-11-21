@@ -14,6 +14,7 @@ dependencies = [
   "celery",
   "pandas",
   "rapidfuzz",
+  "cryptography",
 ]
 
 [project.optional-dependencies]
