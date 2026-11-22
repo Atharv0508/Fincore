@@ -1,10 +1,22 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import webhooks
+from app.api import auth, connections, webhooks
+from app.core.config import settings
 from app.core.exceptions import AppError
 
 app = FastAPI(title="FinCore")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_origin],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(connections.router)
 app.include_router(webhooks.router)
 
 

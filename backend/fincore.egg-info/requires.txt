@@ -10,6 +10,9 @@ celery
 pandas
 rapidfuzz
 cryptography
+PyJWT
+google-auth
+requests
 
 [dev]
 pytest
@@ -17,3 +20,4 @@ pytest-asyncio
 ruff
 mypy
 pre-commit
+types-requests

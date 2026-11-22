@@ -14,9 +14,13 @@ Requires-Dist: celery
 Requires-Dist: pandas
 Requires-Dist: rapidfuzz
 Requires-Dist: cryptography
+Requires-Dist: PyJWT
+Requires-Dist: google-auth
+Requires-Dist: requests
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: pytest-asyncio; extra == "dev"
 Requires-Dist: ruff; extra == "dev"
 Requires-Dist: mypy; extra == "dev"
 Requires-Dist: pre-commit; extra == "dev"
+Requires-Dist: types-requests; extra == "dev"

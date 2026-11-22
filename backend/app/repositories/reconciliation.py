@@ -4,27 +4,28 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Invoice, Match, Payment
+from app.models import PayPalConnection
 
 
-async def list_invoices(session: AsyncSession, connection_id: uuid.UUID) -> Sequence[Invoice]:
+async def get_by_id(session: AsyncSession, connection_id: uuid.UUID) -> PayPalConnection | None:
+    return await session.get(PayPalConnection, connection_id)
+
+
+async def get_for_user(
+    session: AsyncSession, connection_id: uuid.UUID, user_id: uuid.UUID
+) -> PayPalConnection | None:
     result = await session.execute(
-        select(Invoice)
-        .where(Invoice.connection_id == connection_id)
-        .order_by(Invoice.issued_at, Invoice.created_at)
+        select(PayPalConnection).where(
+            PayPalConnection.id == connection_id, PayPalConnection.user_id == user_id
+        )
     )
-    return result.scalars().all()
+    return result.scalar_one_or_none()
 
 
-async def list_payments(session: AsyncSession, connection_id: uuid.UUID) -> Sequence[Payment]:
+async def list_for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[PayPalConnection]:
     result = await session.execute(
-        select(Payment)
-        .where(Payment.connection_id == connection_id)
-        .order_by(Payment.paid_at, Payment.created_at)
+        select(PayPalConnection)
+        .where(PayPalConnection.user_id == user_id)
+        .order_by(PayPalConnection.created_at)
     )
-    return result.scalars().all()
-
-
-async def list_matches(session: AsyncSession, connection_id: uuid.UUID) -> Sequence[Match]:
-    result = await session.execute(select(Match).where(Match.connection_id == connection_id))
     return result.scalars().all()

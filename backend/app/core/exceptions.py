@@ -25,3 +25,18 @@ class WebhookSignatureInvalid(AppError):
 class UpstreamError(AppError):
     status_code = 502  # non-2xx makes PayPal retry the webhook later
     code = "upstream_error"
+
+
+class UnauthorizedError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"

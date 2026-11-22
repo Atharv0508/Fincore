@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     redis_url: str
     jwt_secret: str
     encryption_key: str
+    google_client_id: str
+    frontend_origin: str = "http://localhost:5173"
+    access_token_expire_minutes: int = 60
 
 
 settings = Settings()  # type: ignore[call-arg]

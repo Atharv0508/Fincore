@@ -15,10 +15,13 @@ dependencies = [
   "pandas",
   "rapidfuzz",
   "cryptography",
+  "PyJWT", 
+  "google-auth",
+  "requests",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-asyncio", "ruff", "mypy", "pre-commit"]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy", "pre-commit", "types-requests"]
 
 [tool.ruff]
 line-length = 100

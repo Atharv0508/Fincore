@@ -62,6 +62,10 @@ class PayPalClient:
         self._token_expires_at = time.monotonic() + int(data["expires_in"]) - 60
         return token
 
+    async def check_credentials(self) -> None:
+        """Raises PayPalAPIError if PayPal rejects the client id/secret."""
+        await self._get_token()
+
     async def verify_webhook(
         self, headers: Mapping[str, str], webhook_id: str, event: dict[str, Any]
     ) -> bool:
