@@ -6,9 +6,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.core.exceptions import NotFoundError, UnauthorizedError
+from app.core.exceptions import BadRequestError, NotFoundError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.models import PayPalConnection, User
+from app.models.enums import ConnectionStatus
 from app.repositories import connection as connection_repo
 from app.repositories import user as user_repo
 
@@ -42,3 +43,12 @@ async def get_owned_connection(
 
 
 OwnedConnection = Annotated[PayPalConnection, Depends(get_owned_connection)]
+
+
+async def get_active_connection(connection: OwnedConnection) -> PayPalConnection:
+    if connection.status == ConnectionStatus.DISCONNECTED:
+        raise BadRequestError("connection is disconnected")
+    return connection
+
+
+ActiveConnection = Annotated[PayPalConnection, Depends(get_active_connection)]
