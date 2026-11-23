@@ -294,3 +294,12 @@ async def count_payments(
         .where(Payment.connection_id == connection_id, _payment_state_clause(state))
     )
     return int(result.scalar_one())
+
+
+async def get_invoice(
+    session: AsyncSession, connection_id: uuid.UUID, invoice_id: uuid.UUID
+) -> Invoice | None:
+    result = await session.execute(
+        select(Invoice).where(Invoice.id == invoice_id, Invoice.connection_id == connection_id)
+    )
+    return result.scalar_one_or_none()

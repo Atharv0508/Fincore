@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     google_client_id: str
     frontend_origin: str = "http://localhost:5173"
     access_token_expire_minutes: int = 60
+    llm_base_url: str = "https://api.x.ai/v1"
+    llm_api_key: str = ""
+    llm_model: str = ""
+    llm_timeout_seconds: float = 60.0
 
 
 settings = Settings()  # type: ignore[call-arg]

@@ -1,12 +1,14 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import ActiveConnection, CurrentUser, OwnedConnection, SessionDep
+from app.integrations.llm import LLMClient, get_llm_client
 from app.models.enums import MatchStatus, ReconStatus
 from app.repositories import reconciliation as recon_repo
 from app.repositories.reconciliation import PaymentMatchState
+from app.schemas.ai import ExplainOut
 from app.schemas.reconciliation import (
     AuditLogOut,
     AuditLogPage,
@@ -20,6 +22,7 @@ from app.schemas.reconciliation import (
     SummaryOut,
     SyncOut,
 )
+from app.services import explain as explain_service
 from app.services import review as review_service
 from app.services import summary as summary_service
 from app.services.reconcile import reconcile_connection
@@ -169,3 +172,13 @@ async def run_reconcile(connection: ActiveConnection, session: SessionDep) -> Re
         status_changes=result.status_changes,
         unmatched_payments=result.unmatched_payments,
     )
+
+
+@router.post("/invoices/{invoice_id}/explain", response_model=ExplainOut)
+async def explain_invoice(
+    invoice_id: uuid.UUID,
+    connection: OwnedConnection,
+    session: SessionDep,
+    llm: Annotated[LLMClient, Depends(get_llm_client)],
+) -> ExplainOut:
+    return await explain_service.explain_invoice(session, connection.id, invoice_id, llm)

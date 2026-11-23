@@ -20,6 +20,7 @@ MID = uuid.uuid4()
         ("POST", f"/matches/{MID}/reject"),
         ("POST", "/sync"),
         ("POST", "/reconcile"),
+        ("POST", f"/invoices/{MID}/explain"),
     ],
 )
 def test_endpoints_require_auth(method: str, path: str) -> None:
