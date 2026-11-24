@@ -21,8 +21,16 @@ MID = uuid.uuid4()
         ("POST", "/sync"),
         ("POST", "/reconcile"),
         ("POST", f"/invoices/{MID}/explain"),
+        ("POST", "/chat"),
+        ("GET", "/proposals"),
+        ("POST", f"/proposals/{MID}/approve"),
+        ("POST", f"/proposals/{MID}/reject"),
     ],
 )
 def test_endpoints_require_auth(method: str, path: str) -> None:
-    response = TestClient(app).request(method, f"/connections/{uuid.uuid4()}{path}")
+    response = TestClient(app).request(
+        method,
+        f"/connections/{uuid.uuid4()}{path}",
+        json={"messages": [{"role": "user", "content": "hi"}]},
+    )
     assert response.status_code == 401

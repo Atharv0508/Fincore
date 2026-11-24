@@ -4,6 +4,7 @@ from app.models.invoice import Invoice
 from app.models.match import Match
 from app.models.payment import Payment
 from app.models.paypal_connection import PayPalConnection
+from app.models.proposed_action import ProposedAction
 from app.models.raw_event import RawEvent
 from app.models.settlement import Settlement
 from app.models.user import User
@@ -15,6 +16,7 @@ __all__ = [
     "Match",
     "Payment",
     "PayPalConnection",
+    "ProposedAction",
     "RawEvent",
     "Settlement",
     "User",

@@ -51,6 +51,20 @@ class ActorType(enum.StrEnum):
     AI = "ai"
 
 
+class ProposalType(enum.StrEnum):
+    CONFIRM_MATCH = "confirm_match"
+    REJECT_MATCH = "reject_match"
+    RUN_SYNC = "run_sync"
+    RUN_RECONCILE = "run_reconcile"
+
+
+class ProposalStatus(enum.StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    FAILED = "failed"
+
+
 def enum_col(e: type[enum.StrEnum]) -> Enum:
     """Store enums as VARCHAR (not native PG enums) so migrations stay simple."""
     return Enum(e, native_enum=False, length=32, values_callable=lambda x: [m.value for m in x])
