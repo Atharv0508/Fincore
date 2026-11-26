@@ -1,33 +1,26 @@
-import { useState } from 'react'
-import { GoogleLogin } from '@react-oauth/google'
+import { Navigate, Route, Routes } from 'react-router-dom'
+
+import { RequireAuth } from './auth/RequireAuth'
+import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
+import Invoices from './pages/Invoices'
+import Login from './pages/Login'
+import Payments from './pages/Payments'
+import RootRedirect from './pages/RootRedirect'
 
 export default function App() {
-  const [token, setToken] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-8">
-      <h1 className="text-3xl font-bold">FinCore</h1>
-      <GoogleLogin
-        onSuccess={async (res) => {
-          setError(null)
-          const r = await fetch(`${import.meta.env.VITE_API_URL}/auth/google`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ credential: res.credential }),
-          })
-          if (!r.ok) {
-            setError(`Login failed: ${r.status} ${await r.text()}`)
-            return
-          }
-          setToken((await r.json()).access_token)
-        }}
-        onError={() => setError('Google sign-in failed')}
-      />
-      {error && <p className="text-red-600">{error}</p>}
-      {token && (
-        <textarea readOnly value={token} className="h-40 w-full rounded border p-2 text-xs" />
-      )}
-    </div>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/c/:connectionId" element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="invoices" element={<Invoices />} />
+          <Route path="payments" element={<Payments />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
