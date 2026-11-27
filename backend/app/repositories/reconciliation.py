@@ -3,10 +3,10 @@ from collections.abc import Collection, Sequence
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import ColumnElement, exists, func, or_, select
+from sqlalchemy import ColumnElement, Subquery, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AuditLog, Invoice, Match, Payment
+from app.models import AuditLog, Invoice, Match, Payment, Refund
 from app.models.enums import MatchStatus, ReconStatus
 
 ZERO = Decimal("0")
@@ -42,11 +42,29 @@ async def list_matches(session: AsyncSession, connection_id: uuid.UUID) -> Seque
 # --- helpers -----------------------------------------------------------------------
 
 
-def _paid_subquery(connection_id: uuid.UUID):  # type: ignore[no-untyped-def]
-    """Per invoice: total of payments in CONFIRMED matches."""
+def _refunds_subquery(connection_id: uuid.UUID) -> Subquery:
     return (
-        select(Match.invoice_id.label("invoice_id"), func.sum(Payment.gross_amount).label("paid"))
+        select(Refund.payment_id.label("payment_id"), func.sum(Refund.amount).label("refunded"))
+        .where(Refund.connection_id == connection_id, Refund.payment_id.is_not(None))
+        .group_by(Refund.payment_id)
+        .subquery()
+    )
+
+
+def _paid_subquery(connection_id: uuid.UUID, *, net_of_refunds: bool) -> Subquery:
+    """Per invoice: total of confirmed payments, optionally minus refunds on them."""
+    stmt = (
+        select(Match.invoice_id.label("invoice_id"))
+        .select_from(Match)
         .join(Payment, Payment.id == Match.payment_id)
+    )
+    paid_expr = Payment.gross_amount
+    if net_of_refunds:
+        refunds = _refunds_subquery(connection_id)
+        stmt = stmt.outerjoin(refunds, refunds.c.payment_id == Payment.id)
+        paid_expr = Payment.gross_amount - func.coalesce(refunds.c.refunded, ZERO)
+    return (
+        stmt.add_columns(func.sum(paid_expr).label("paid"))
         .where(Match.connection_id == connection_id, Match.status == MatchStatus.CONFIRMED)
         .group_by(Match.invoice_id)
         .subquery()
@@ -76,7 +94,7 @@ async def list_invoices_page(
     limit: int,
     offset: int,
 ) -> tuple[list[tuple[Invoice, Decimal]], int]:
-    paid = _paid_subquery(connection_id)
+    paid = _paid_subquery(connection_id, net_of_refunds=True)
     filters: list[ColumnElement[bool]] = [Invoice.connection_id == connection_id]
     if recon_status is not None:
         filters.append(Invoice.recon_status == recon_status)
@@ -202,13 +220,23 @@ async def get_match_row(
     return match, invoice, payment
 
 
-async def confirmed_total(session: AsyncSession, invoice_id: uuid.UUID) -> Decimal:
-    result = await session.execute(
-        select(func.coalesce(func.sum(Payment.gross_amount), ZERO))
-        .join(Match, Match.payment_id == Payment.id)
-        .where(Match.invoice_id == invoice_id, Match.status == MatchStatus.CONFIRMED)
-    )
-    return Decimal(result.scalar_one())
+async def confirmed_totals(session: AsyncSession, invoice_id: uuid.UUID) -> tuple[Decimal, Decimal]:
+    """(gross of confirmed payments, refunds on those payments) for one invoice."""
+    gross = (
+        await session.execute(
+            select(func.coalesce(func.sum(Payment.gross_amount), ZERO))
+            .join(Match, Match.payment_id == Payment.id)
+            .where(Match.invoice_id == invoice_id, Match.status == MatchStatus.CONFIRMED)
+        )
+    ).scalar_one()
+    refunded = (
+        await session.execute(
+            select(func.coalesce(func.sum(Refund.amount), ZERO))
+            .join(Match, Match.payment_id == Refund.payment_id)
+            .where(Match.invoice_id == invoice_id, Match.status == MatchStatus.CONFIRMED)
+        )
+    ).scalar_one()
+    return Decimal(gross), Decimal(refunded)
 
 
 async def has_suggested(session: AsyncSession, invoice_id: uuid.UUID) -> bool:
@@ -240,7 +268,7 @@ async def invoice_counts(
 async def invoiced_and_outstanding(
     session: AsyncSession, connection_id: uuid.UUID, exclude_statuses: Collection[str]
 ) -> dict[str, tuple[Decimal, Decimal]]:
-    paid = _paid_subquery(connection_id)
+    paid = _paid_subquery(connection_id, net_of_refunds=False)
     outstanding = func.greatest(Invoice.amount - func.coalesce(paid.c.paid, ZERO), ZERO)
     rows = await session.execute(
         select(Invoice.currency, func.sum(Invoice.amount), func.sum(outstanding))
@@ -256,22 +284,38 @@ async def invoiced_and_outstanding(
 
 async def collected_by_currency(
     session: AsyncSession, connection_id: uuid.UUID
-) -> dict[str, tuple[Decimal, Decimal, Decimal]]:
-    rows = await session.execute(
+) -> dict[str, tuple[Decimal, Decimal, Decimal, Decimal]]:
+    """Per currency: (gross kept, fees, net, refunded), after refunds and fee adjustments."""
+    confirmed = select(Match.payment_id).where(
+        Match.connection_id == connection_id, Match.status == MatchStatus.CONFIRMED
+    )
+    received = await session.execute(
         select(
             Payment.currency,
             func.sum(Payment.gross_amount),
             func.sum(Payment.fee_amount),
             func.sum(Payment.net_amount),
         )
-        .join(Match, Match.payment_id == Payment.id)
-        .where(Match.connection_id == connection_id, Match.status == MatchStatus.CONFIRMED)
+        .where(Payment.connection_id == connection_id, Payment.id.in_(confirmed))
         .group_by(Payment.currency)
     )
-    return {
-        cur: (Decimal(gross or 0), Decimal(fees or 0), Decimal(net or 0))
-        for cur, gross, fees, net in rows.all()
-    }
+    returned = await session.execute(
+        select(Refund.currency, func.sum(Refund.amount), func.sum(Refund.fee_adjustment))
+        .where(Refund.connection_id == connection_id, Refund.payment_id.in_(confirmed))
+        .group_by(Refund.currency)
+    )
+    refunds = {cur: (Decimal(amt or 0), Decimal(adj or 0)) for cur, amt, adj in returned.all()}
+
+    result: dict[str, tuple[Decimal, Decimal, Decimal, Decimal]] = {}
+    for cur, gross, fees, net in received.all():
+        refunded, adjustment = refunds.get(cur, (ZERO, ZERO))
+        result[cur] = (
+            Decimal(gross or 0) - refunded,
+            Decimal(fees or 0) - adjustment,
+            Decimal(net or 0) - (refunded - adjustment),
+            refunded,
+        )
+    return result
 
 
 async def count_matches(

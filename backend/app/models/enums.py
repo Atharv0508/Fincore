@@ -30,6 +30,7 @@ class ReconStatus(enum.StrEnum):
     PARTIAL = "partial"
     PAID = "paid"
     EXCEPTION = "exception"
+    REFUNDED = "refunded"
 
 
 class MatchType(enum.StrEnum):
@@ -68,3 +69,9 @@ class ProposalStatus(enum.StrEnum):
 def enum_col(e: type[enum.StrEnum]) -> Enum:
     """Store enums as VARCHAR (not native PG enums) so migrations stay simple."""
     return Enum(e, native_enum=False, length=32, values_callable=lambda x: [m.value for m in x])
+
+
+class RefundKind(enum.StrEnum):
+    REFUND = "refund"
+    CHARGEBACK = "chargeback"
+    REVERSAL = "reversal"

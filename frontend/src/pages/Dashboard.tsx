@@ -11,6 +11,7 @@ const STATUS_CARDS: { status: ReconStatus; label: string; tone: string }[] = [
   { status: 'partial', label: 'Partial', tone: 'text-amber-700' },
   { status: 'unpaid', label: 'Unpaid', tone: 'text-slate-700' },
   { status: 'exception', label: 'Exceptions', tone: 'text-red-700' },
+  { status: 'refunded', label: 'Refunded', tone: 'text-violet-700' },
 ]
 
 export default function Dashboard() {
@@ -48,7 +49,8 @@ export default function Dashboard() {
 
       {sync.isSuccess && (
         <Notice>
-          Synced {sync.data.invoices} invoices and {sync.data.payments} payments.
+          Synced {sync.data.invoices} invoices, {sync.data.payments} payments and{' '}
+          {sync.data.refunds} refunds.
         </Notice>
       )}
       {reconcile.isSuccess && (
@@ -59,8 +61,14 @@ export default function Dashboard() {
       )}
       {sync.error && <ErrorBox error={sync.error} />}
       {reconcile.error && <ErrorBox error={reconcile.error} />}
+      {s.unlinked_refunds > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {s.unlinked_refunds} refund(s) could not be linked to an original payment (it may not be
+          synced yet), so they are not included in the totals.
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {STATUS_CARDS.map((card) => (
           <Link
             key={card.status}
@@ -107,6 +115,7 @@ export default function Dashboard() {
                   <th className={thR}>Invoiced</th>
                   <th className={thR}>Outstanding</th>
                   <th className={thR}>Collected</th>
+                  <th className={thR}>Refunded</th>
                   <th className={thR}>Fees</th>
                   <th className={thR}>Net</th>
                 </tr>
@@ -118,6 +127,7 @@ export default function Dashboard() {
                     <td className={tdR}>{money(t.invoiced, t.currency)}</td>
                     <td className={tdR}>{money(t.outstanding, t.currency)}</td>
                     <td className={tdR}>{money(t.collected_gross, t.currency)}</td>
+                    <td className={tdR}>{money(t.refunded, t.currency)}</td>
                     <td className={tdR}>{money(t.fees, t.currency)}</td>
                     <td className={tdR}>{money(t.collected_net, t.currency)}</td>
                   </tr>

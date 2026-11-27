@@ -5,12 +5,12 @@ from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Invoice, Payment
+from app.models import Invoice, Payment, Refund
 
 
 async def upsert_by_external_id(
     session: AsyncSession,
-    model: type[Invoice] | type[Payment],
+    model: type[Invoice] | type[Payment] | type[Refund],
     connection_id: uuid.UUID,
     values: dict[str, Any],
 ) -> uuid.UUID:

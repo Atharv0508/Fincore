@@ -137,6 +137,7 @@ class CurrencyTotals(BaseModel):
     collected_gross: Decimal
     fees: Decimal
     collected_net: Decimal
+    refunded: Decimal
 
 
 class SummaryOut(BaseModel):
@@ -145,11 +146,13 @@ class SummaryOut(BaseModel):
     unmatched_payments: int
     totals: list[CurrencyTotals]
     last_synced_at: datetime | None
+    unlinked_refunds: int
 
 
 class SyncOut(BaseModel):
     invoices: int
     payments: int
+    refunds: int = 0
 
 
 class ReconcileOut(BaseModel):

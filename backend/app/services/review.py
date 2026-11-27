@@ -51,10 +51,12 @@ async def _refresh_invoice_status(
     if invoice.status in SKIP_STATUSES:
         return
     await session.flush()  # make the new match status visible to the queries below
+    gross, refunded = await recon_repo.confirmed_totals(session, invoice.id)
     new_status, reason = compute_recon_status(
         invoice_amount=invoice.amount,
         paypal_status=invoice.status,
-        confirmed_total=await recon_repo.confirmed_total(session, invoice.id),
+        confirmed_total=gross,
+        refunded_total=refunded,
         has_pending=await recon_repo.has_suggested(session, invoice.id),
     )
     if new_status == invoice.recon_status:

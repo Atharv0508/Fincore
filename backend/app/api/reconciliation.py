@@ -162,7 +162,7 @@ async def run_sync(
 ) -> SyncOut:
     async with connection_lease(connection.id):
         result = await sync_connection(session, connection.id, days=days)
-    return SyncOut(invoices=result.invoices, payments=result.payments)
+        return SyncOut(invoices=result.invoices, payments=result.payments, refunds=result.refunds)
 
 
 @router.post("/reconcile", response_model=ReconcileOut)

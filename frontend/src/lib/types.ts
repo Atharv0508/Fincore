@@ -1,4 +1,4 @@
-export type ReconStatus = 'unpaid' | 'partial' | 'paid' | 'exception'
+export type ReconStatus = 'unpaid' | 'partial' | 'paid' | 'exception' | 'refunded'
 
 export interface TokenOut {
   access_token: string
@@ -29,6 +29,7 @@ export interface CurrencyTotals {
   invoiced: string
   outstanding: string
   collected_gross: string
+  refunded: string
   fees: string
   collected_net: string
 }
@@ -37,6 +38,7 @@ export interface Summary {
   invoices_by_status: Record<ReconStatus, number>
   pending_suggestions: number
   unmatched_payments: number
+  unlinked_refunds: number
   totals: CurrencyTotals[]
   last_synced_at: string | null
 }
@@ -79,6 +81,7 @@ export interface Page<T> {
 export interface SyncResult {
   invoices: number
   payments: number
+  refunds: number
 }
 
 export interface ReconcileResult {

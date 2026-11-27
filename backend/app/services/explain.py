@@ -12,6 +12,7 @@ from app.integrations.llm.base import LLMClient, LLMError
 from app.models import AuditLog, Invoice
 from app.models.enums import ActorType, MatchStatus
 from app.repositories import reconciliation as recon_repo
+from app.repositories import refund as refund_repo
 from app.schemas.ai import ExplainFacts, ExplainOut, Explanation
 
 ZERO = Decimal("0")
@@ -24,14 +25,14 @@ async def _build_context(
     match_rows, _ = await recon_repo.list_matches_page(
         session, connection_id, status=None, invoice_id=invoice.id, limit=50, offset=0
     )
-    confirmed_total = sum(
-        (
-            payment.gross_amount
-            for match, _inv, payment in match_rows
-            if match.status == MatchStatus.CONFIRMED and payment is not None
-        ),
-        ZERO,
-    )
+    refunds = await refund_repo.refunded_by_payment(session, connection_id)
+    confirmed_payments = [
+        payment
+        for match, _inv, payment in match_rows
+        if match.status == MatchStatus.CONFIRMED and payment is not None
+    ]
+    refunded_total = sum((refunds.get(p.id, ZERO) for p in confirmed_payments), ZERO)
+    confirmed_total = sum((p.gross_amount for p in confirmed_payments), ZERO) - refunded_total
     outstanding = max(invoice.amount - confirmed_total, ZERO)
     overpaid_by = max(confirmed_total - invoice.amount, ZERO)
 
@@ -58,6 +59,7 @@ async def _build_context(
         paypal_status=invoice.status,
         pending_suggestions=sum(1 for m, _i, _p in match_rows if m.status == MatchStatus.SUGGESTED),
         unmatched_candidates=len(candidates),
+        refunded_total=refunded_total,
     )
     data: dict[str, Any] = {
         "invoice": {

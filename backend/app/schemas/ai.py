@@ -17,6 +17,7 @@ class Cause(enum.StrEnum):
     DUPLICATE_PAYMENT = "duplicate_payment"
     NEEDS_REVIEW = "needs_review"
     UNKNOWN = "unknown"
+    REFUNDED = "refunded"
 
 
 class ActionType(enum.StrEnum):
@@ -52,6 +53,7 @@ class ExplainFacts(BaseModel):
     paypal_status: str
     pending_suggestions: int
     unmatched_candidates: int
+    refunded_total: Decimal = Decimal("0")
 
 
 class ExplainOut(BaseModel):

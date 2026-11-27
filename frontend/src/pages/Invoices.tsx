@@ -9,7 +9,7 @@ import { money, shortDate } from '../lib/format'
 import { useInvoices } from '../lib/queries'
 
 const PAGE_SIZE = 20
-const STATUSES = ['paid', 'partial', 'unpaid', 'exception']
+const STATUSES = ['paid', 'partial', 'unpaid', 'exception', 'refunded']
 
 export default function Invoices() {
   const { connectionId = '' } = useParams()
