@@ -1,7 +1,7 @@
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
-import { btnSecondary } from '../components/styles'
+import { btnPrimary, btnSecondary } from '../components/styles'
 import { FullPage } from '../components/ui'
 import { useConnections } from '../lib/queries'
 
@@ -26,10 +26,14 @@ export default function RootRedirect() {
     return (
       <FullPage>
         <p>No PayPal connection yet.</p>
-        <p className="text-sm">Create one with POST /connections (the add-connection screen comes next).</p>
-        <button className={btnSecondary} onClick={logout}>
-          Sign out
-        </button>
+        <div className="flex justify-center gap-2">
+          <Link to="/connections/new" className={btnPrimary}>
+            Connect PayPal
+          </Link>
+          <button className={btnSecondary} onClick={logout}>
+            Sign out
+          </button>
+        </div>
       </FullPage>
     )
   }

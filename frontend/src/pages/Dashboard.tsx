@@ -76,10 +76,13 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <Link
+          to={`${base}/review`}
+          className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400"
+        >
           <p className="text-sm text-slate-500">Matches awaiting review</p>
           <p className="mt-1 text-3xl font-semibold text-slate-900">{s.pending_suggestions}</p>
-        </div>
+        </Link>
         <Link
           to={`${base}/payments?match_state=unmatched`}
           className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400"

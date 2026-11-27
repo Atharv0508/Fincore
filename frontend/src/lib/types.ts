@@ -87,3 +87,95 @@ export interface ReconcileResult {
   status_changes: number
   unmatched_payments: number
 }
+
+export type Tone = 'green' | 'amber' | 'slate' | 'red' | 'blue'
+
+export type MatchStatus = 'suggested' | 'confirmed' | 'rejected'
+export type MatchType = 'exact' | 'fuzzy' | 'ai_suggested' | 'manual'
+
+export interface InvoiceBrief {
+  id: string
+  invoice_number: string | null
+  customer_name: string | null
+  customer_email: string | null
+  amount: string
+  currency: string
+  issued_at: string | null
+}
+
+export interface PaymentBrief {
+  id: string
+  external_id: string
+  gross_amount: string
+  currency: string
+  payer_email: string | null
+  paid_at: string | null
+}
+
+export interface Match {
+  id: string
+  status: MatchStatus
+  match_type: MatchType
+  confidence: string
+  reason: string | null
+  decided_by: string | null
+  created_at: string
+  invoice: InvoiceBrief
+  payment: PaymentBrief | null
+}
+
+export type ProposalType = 'confirm_match' | 'reject_match' | 'run_sync' | 'run_reconcile'
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed'
+
+export interface Proposal {
+  id: string
+  action_type: ProposalType
+  match_id: string | null
+  reason: string
+  status: ProposalStatus
+  proposed_by: string | null
+  decided_by: string | null
+  decided_at: string | null
+  result: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ToolCallInfo {
+  name: string
+  arguments: Record<string, unknown>
+  ok: boolean
+}
+
+export interface ChatResponse {
+  reply: string
+  tool_calls: ToolCallInfo[]
+  proposals: Proposal[]
+  model: string
+}
+
+export type ActorType = 'user' | 'system' | 'ai'
+
+export interface AuditEntry {
+  id: string
+  actor_type: ActorType
+  actor_id: string | null
+  action: string
+  entity_type: string
+  entity_id: string | null
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface ConnectionCreate {
+  label: string
+  environment: 'sandbox' | 'live'
+  client_id: string
+  client_secret: string
+  webhook_id: string | null
+}
