@@ -12,6 +12,7 @@ from app.repositories import proposal as proposal_repo
 from app.repositories import reconciliation as recon_repo
 from app.services import review as review_service
 from app.services.reconcile import reconcile_connection
+from app.services.refresh import connection_lease
 from app.services.sync import sync_connection
 
 MAX_PENDING = 20
@@ -107,9 +108,11 @@ async def _execute(
             )
         return {"match_id": str(match.id), "status": match.status.value}
     if action_type == ProposalType.RUN_SYNC:
-        sync = await sync_connection(session, connection_id, days=30)
+        async with connection_lease(connection_id):
+            sync = await sync_connection(session, connection_id, days=30)
         return asdict(sync)
-    reconcile = await reconcile_connection(session, connection_id)
+    async with connection_lease(connection_id):
+        reconcile = await reconcile_connection(session, connection_id)
     return asdict(reconcile)
 
 

@@ -25,3 +25,4 @@ class PayPalConnection(UUIDPkMixin, TimestampMixin, Base):
         enum_col(ConnectionStatus), default=ConnectionStatus.ACTIVE
     )
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refresh_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

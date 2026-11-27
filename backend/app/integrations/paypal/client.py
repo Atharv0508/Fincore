@@ -140,3 +140,21 @@ class PayPalClient:
                     break
                 page += 1
             window_start = window_end
+
+    async def list_webhooks(self) -> list[dict[str, Any]]:
+        data = await self._get("/v1/notifications/webhooks", {})
+        return list(data.get("webhooks", []))
+
+    async def list_webhook_events(self, *, page_size: int = 20) -> list[dict[str, Any]]:
+        data = await self._get("/v1/notifications/webhooks-events", {"page_size": page_size})
+        return list(data.get("events", []))
+
+    async def resend_webhook_event(self, event_id: str, webhook_id: str) -> None:
+        token = await self._get_token()
+        resp = await self._http.post(
+            f"/v1/notifications/webhooks-events/{event_id}/resend",
+            json={"webhook_ids": [webhook_id]},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        if resp.status_code not in (200, 202):
+            raise PayPalAPIError(f"resend failed: {resp.status_code} {resp.text[:300]}")

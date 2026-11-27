@@ -26,6 +26,7 @@ from app.services import explain as explain_service
 from app.services import review as review_service
 from app.services import summary as summary_service
 from app.services.reconcile import reconcile_connection
+from app.services.refresh import connection_lease
 from app.services.sync import sync_connection
 
 router = APIRouter(prefix="/connections/{connection_id}", tags=["reconciliation"])
@@ -159,13 +160,15 @@ async def run_sync(
     session: SessionDep,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> SyncOut:
-    result = await sync_connection(session, connection.id, days=days)
+    async with connection_lease(connection.id):
+        result = await sync_connection(session, connection.id, days=days)
     return SyncOut(invoices=result.invoices, payments=result.payments)
 
 
 @router.post("/reconcile", response_model=ReconcileOut)
 async def run_reconcile(connection: ActiveConnection, session: SessionDep) -> ReconcileOut:
-    result = await reconcile_connection(session, connection.id)
+    async with connection_lease(connection.id):
+        result = await reconcile_connection(session, connection.id)
     return ReconcileOut(
         auto_confirmed=result.auto_confirmed,
         suggested=result.suggested,

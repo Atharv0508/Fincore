@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_timeout_seconds: float = 60.0
+    sync_interval_minutes: int = 15
 
 
 settings = Settings()  # type: ignore[call-arg]

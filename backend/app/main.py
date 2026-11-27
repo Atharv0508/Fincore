@@ -5,7 +5,9 @@ from fastapi.responses import JSONResponse
 from app.api import agent, auth, connections, reconciliation, webhooks
 from app.core.config import settings
 from app.core.exceptions import AppError
+from app.core.logging import setup_logging
 
+setup_logging()
 app = FastAPI(title="FinCore")
 
 app.add_middleware(

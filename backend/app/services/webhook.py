@@ -22,6 +22,7 @@ from app.repositories import raw_event as raw_event_repo
 @dataclass(frozen=True)
 class IngestResult:
     event_id: str
+    event_type: str
     is_new: bool
 
 
@@ -65,4 +66,4 @@ async def ingest_paypal_webhook(
         signature_verified=True,
     )
     await session.commit()
-    return IngestResult(event_id=event_id, is_new=is_new)
+    return IngestResult(event_id=event_id, event_type=event_type, is_new=is_new)
