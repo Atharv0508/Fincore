@@ -1,77 +1,59 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { btnPrimary, inputCls } from '../components/styles'
+import { useChatStore, type ChatFailure, type Turn } from '../chat/context'
+import { btnPrimary, btnSecondary, inputCls } from '../components/styles'
 import { ErrorBox } from '../components/ui'
 import { ACTION_LABELS } from '../lib/labels'
-import { useChat } from '../lib/queries'
-import type { ChatMessage, Proposal, ToolCallInfo } from '../lib/types'
-
-type Turn = ChatMessage & { tools?: ToolCallInfo[]; proposals?: Proposal[] }
 
 const SUGGESTIONS = [
   'What needs my attention?',
   'How much is still outstanding?',
   'Which payments are unmatched?',
 ]
+const NO_TURNS: Turn[] = []
 
 function ChatPanel({ connectionId }: { connectionId: string }) {
-  const chat = useChat(connectionId)
-  const [messages, setMessages] = useState<Turn[]>([])
+  const store = useChatStore()
+  const messages = store.conversations[connectionId] ?? NO_TURNS
+  const pending = store.pending[connectionId] === true
+  const failure: ChatFailure | undefined = store.failures[connectionId]
   const [input, setInput] = useState('')
-  const [error, setError] = useState<Error | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, chat.isPending])
+  }, [messages, pending])
 
-  async function send(raw: string) {
-    const text = raw.trim()
-    if (!text || chat.isPending) return
-    const history = messages
-    const next: Turn[] = [...history, { role: 'user', content: text }]
-    setMessages(next)
+  function submit(text: string) {
+    if (!text.trim() || pending) return
     setInput('')
-    setError(null)
-    try {
-      const res = await chat.mutateAsync(
-        next.slice(-20).map(({ role, content }) => ({ role, content })),
-      )
-      setMessages([
-        ...next,
-        { role: 'assistant', content: res.reply, tools: res.tool_calls, proposals: res.proposals },
-      ])
-    } catch (e) {
-      setMessages(history)
-      setInput(text)
-      setError(e instanceof Error ? e : new Error('Request failed'))
-    }
+    void store.send(connectionId, text)
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    void send(input)
+    submit(input)
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      void send(input)
+      submit(input)
     }
   }
 
   return (
     <div className="flex h-[72vh] flex-col rounded-xl border border-slate-200 bg-white">
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        {messages.length === 0 && (
+        {messages.length === 0 && !pending && (
           <div className="space-y-3 text-center text-sm text-slate-500">
             <p>Ask about your invoices, payments and reconciliation status.</p>
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
-                  onClick={() => void send(s)}
+                  onClick={() => submit(s)}
                   className="rounded-full border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-50"
                 >
                   {s}
@@ -107,13 +89,16 @@ function ChatPanel({ connectionId }: { connectionId: string }) {
           </div>
         ))}
 
-        {chat.isPending && <p className="text-sm text-slate-500">Thinking…</p>}
+        {pending && <p className="text-sm text-slate-500">Thinking…</p>}
         <div ref={bottomRef} />
       </div>
 
-      {error && (
+      {failure && (
         <div className="px-4 pb-2">
-          <ErrorBox error={error} />
+          <ErrorBox
+            error={new Error(failure.message)}
+            onRetry={() => void store.send(connectionId, failure.text)}
+          />
         </div>
       )}
 
@@ -127,7 +112,7 @@ function ChatPanel({ connectionId }: { connectionId: string }) {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button className={btnPrimary} type="submit" disabled={chat.isPending || !input.trim()}>
+        <button className={btnPrimary} type="submit" disabled={pending || !input.trim()}>
           Send
         </button>
       </form>
@@ -137,15 +122,29 @@ function ChatPanel({ connectionId }: { connectionId: string }) {
 
 export default function ChatPage() {
   const { connectionId = '' } = useParams()
-  // key: switching connections starts a fresh conversation
+  const store = useChatStore()
+  const hasMessages = (store.conversations[connectionId]?.length ?? 0) > 0
+  const pending = store.pending[connectionId] === true
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">Assistant</h1>
-        <p className="text-sm text-slate-500">
-          It reads your data and can propose actions, which you approve under Proposals.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900">Assistant</h1>
+          <p className="text-sm text-slate-500">
+            It reads your data and can propose actions, which you approve under Proposals.
+            The conversation is kept until you sign out or close the tab.
+          </p>
+        </div>
+        <button
+          className={btnSecondary}
+          disabled={pending || !hasMessages}
+          onClick={() => store.clear(connectionId)}
+        >
+          Clear conversation
+        </button>
       </div>
+      {/* key: the typed-but-unsent text resets when you switch connections */}
       <ChatPanel key={connectionId} connectionId={connectionId} />
     </div>
   )

@@ -9,8 +9,6 @@ import {
 import { api } from './api'
 import type {
   AuditEntry,
-  ChatMessage,
-  ChatResponse,
   Connection,
   ConnectionCreate,
   Invoice,
@@ -56,7 +54,7 @@ export type AuditParams = {
 }
 
 // Every per-connection query key has the connection id as its second element.
-function invalidateConnection(queryClient: QueryClient, connectionId: string) {
+export function invalidateConnection(queryClient: QueryClient, connectionId: string) {
   return queryClient.invalidateQueries({
     predicate: (query) => query.queryKey[1] === connectionId,
   })
@@ -159,11 +157,3 @@ export const useApproveProposal = (connectionId: string) =>
 export const useRejectProposal = (connectionId: string) =>
   useProposalDecision(connectionId, 'reject')
 
-export const useChat = (connectionId: string) => {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (messages: ChatMessage[]) =>
-      api<ChatResponse>(`/connections/${connectionId}/chat`, { method: 'POST', body: { messages } }),
-    onSettled: () => invalidateConnection(queryClient, connectionId),
-  })
-}

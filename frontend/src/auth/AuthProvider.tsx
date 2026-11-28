@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { api, setUnauthorizedHandler, tokenStore } from '../lib/api'
 import type { TokenOut } from '../lib/types'
 import { AuthContext } from './context'
+import { clearChatStorage } from '../chat/storage'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -11,6 +12,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStore.clear()
+    clearChatStorage()
     setToken(null)
     queryClient.clear()
   }, [queryClient])
