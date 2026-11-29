@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL as string
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '')
 const TOKEN_KEY = 'fincore_token'
 
 export const tokenStore = {
@@ -36,7 +36,7 @@ export async function api<T>(
   path: string,
   { method = 'GET', body, query }: Options = {},
 ): Promise<T> {
-  const url = new URL(path, API_URL)
+  const url = new URL(`${API_BASE}${path}`, window.location.origin)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') {
       url.searchParams.set(key, String(value))
