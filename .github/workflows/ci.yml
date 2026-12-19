@@ -1,5 +1,10 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   backend:
@@ -49,3 +54,152 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t fincore-backend:ci backend
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra
+      - run: |
+          for dir in infra infra/dns infra/ci; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+
+  deploy:
+    needs: [backend, frontend, docker, terraform]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ap-south-1
+      CLUSTER: fincore-cluster
+      BUCKET: fincore-frontend-130290476968
+      DOMAIN: fin-core.live
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Is the app stack running?
+        id: stack
+        run: |
+          STATUS=$(aws ecs describe-services --cluster "$CLUSTER" --services fincore-api \
+            --query 'services[0].status' --output text 2>/dev/null || echo NONE)
+          if [ "$STATUS" = "ACTIVE" ]; then
+            echo "up=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "up=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The app stack is not running (status: $STATUS). Skipping the deploy."
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.stack.outputs.up == 'true'
+
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+        if: steps.stack.outputs.up == 'true'
+
+      - name: Build and push the backend image
+        if: steps.stack.outputs.up == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/fincore-backend:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/fincore-backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run database migrations
+        if: steps.stack.outputs.up == 'true'
+        run: |
+          set -euo pipefail
+          NETWORK=$(aws ecs describe-services --cluster "$CLUSTER" --services fincore-api \
+            --query 'services[0].networkConfiguration' --output json)
+          TASK_ARN=$(aws ecs run-task --cluster "$CLUSTER" --task-definition fincore-migrate \
+            --launch-type FARGATE --network-configuration "$NETWORK" \
+            --query 'tasks[0].taskArn' --output text)
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "::error::run-task did not start a migration task"; exit 1
+          fi
+          echo "Started $TASK_ARN"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+          EXIT_CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          sleep 5
+          echo "---- migration output ----"
+          aws logs get-log-events --log-group-name /ecs/fincore \
+            --log-stream-name "migrate/migrate/${TASK_ARN##*/}" \
+            --query 'events[].message' --output text | tr '\t' '\n' || true
+          echo "Exit code: $EXIT_CODE"
+          [ "$EXIT_CODE" = "0" ]
+
+      - name: Roll out the API and worker
+        if: steps.stack.outputs.up == 'true'
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "$CLUSTER" --service fincore-api --force-new-deployment > /dev/null
+          aws ecs update-service --cluster "$CLUSTER" --service fincore-worker --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services fincore-api fincore-worker
+          STATE=$(aws ecs describe-services --cluster "$CLUSTER" --services fincore-api \
+            --query "services[0].deployments[?status=='PRIMARY'].rolloutState | [0]" --output text)
+          echo "API rollout: $STATE"
+          [ "$STATE" = "COMPLETED" ] || { echo "::error::API deployment did not complete"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        if: steps.stack.outputs.up == 'true'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the frontend
+        if: steps.stack.outputs.up == 'true'
+        working-directory: frontend
+        env:
+          VITE_API_URL: /api
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          test -n "$VITE_GOOGLE_CLIENT_ID" || { echo "::error::Set the VITE_GOOGLE_CLIENT_ID repository variable"; exit 1; }
+          npm ci
+          npm run build
+
+      - name: Upload the frontend and clear the CDN cache
+        if: steps.stack.outputs.up == 'true'
+        run: |
+          set -euo pipefail
+          DIST_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?Aliases.Items!=null && contains(Aliases.Items, '$DOMAIN')].Id | [0]" \
+            --output text)
+          if [ -z "$DIST_ID" ] || [ "$DIST_ID" = "None" ]; then
+            echo "::error::No CloudFront distribution serves $DOMAIN"; exit 1
+          fi
+          # Hashed asset files never change, so browsers may cache them for a year.
+          aws s3 sync frontend/dist/assets "s3://$BUCKET/assets" \
+            --cache-control "public,max-age=31536000,immutable"
+          # index.html and the other root files must always be re-checked.
+          aws s3 sync frontend/dist "s3://$BUCKET" --delete --exclude "assets/*" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" > /dev/null
+
+      - name: Smoke test
+        if: steps.stack.outputs.up == 'true'
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors \
+            "https://$DOMAIN/api/health"
+          echo
+          curl --fail --silent --show-error --output /dev/null "https://$DOMAIN/"
+          echo "Deployed ${GITHUB_SHA::7} to https://$DOMAIN"
