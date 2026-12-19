@@ -9,7 +9,7 @@ export default function Login() {
   const { token, login } = useAuth()
   const [error, setError] = useState<string | null>(null)
 
-  if (token) return <Navigate to="/" replace />
+  if (token) return <Navigate to="/app" replace />
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">

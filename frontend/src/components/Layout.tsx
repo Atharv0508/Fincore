@@ -35,7 +35,9 @@ export default function Layout() {
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-          <span className="text-lg font-bold text-slate-900">FinCore</span>
+          <Link to="/app" className="font-display text-lg font-extrabold text-slate-900">
+            FinCore
+          </Link>
           <div className="flex items-center gap-2">
             <select
               aria-label="PayPal connection"

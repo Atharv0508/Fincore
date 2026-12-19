@@ -12,13 +12,15 @@ import Payments from './pages/Payments'
 import Proposals from './pages/Proposals'
 import RootRedirect from './pages/RootRedirect'
 import Review from './pages/Review'
+import Landing from './pages/Landing'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<RootRedirect />} />
+        <Route path="/app" element={<RootRedirect />} />
         <Route path="/connections/new" element={<NewConnection />} />
         <Route path="/c/:connectionId" element={<Layout />}>
           <Route index element={<Dashboard />} />

@@ -5,7 +5,7 @@ variable "region" {
 
 variable "github_repo" {
   type    = string
-  default = "Atharv0508/Fincore"
+  default = "Atharv0508@146641128/Fincore@1464461423"
 }
 
 variable "branch" {

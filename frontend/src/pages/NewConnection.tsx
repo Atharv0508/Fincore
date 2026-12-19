@@ -136,7 +136,7 @@ export default function NewConnection() {
           <button className={btnPrimary} type="submit" disabled={create.isPending}>
             {create.isPending ? 'Checking with PayPal…' : 'Connect'}
           </button>
-          <Link to="/" className="text-sm text-slate-600 underline">
+          <Link to="/app" className="text-sm text-slate-600 underline">
             Cancel
           </Link>
         </div>
