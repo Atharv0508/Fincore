@@ -95,13 +95,16 @@ jobs:
       - name: Is the app stack running?
         id: stack
         run: |
-          STATUS=$(aws ecs describe-services --cluster "$CLUSTER" --services fincore-api \
-            --query 'services[0].status' --output text 2>/dev/null || echo NONE)
-          if [ "$STATUS" = "ACTIVE" ]; then
+          if ! OUT=$(aws ecs describe-services --cluster "$CLUSTER" --services fincore-api \
+              --query 'services[0].status' --output text 2>&1); then
+            echo "::error::Could not check the stack: $OUT"
+            exit 1
+          fi
+          if [ "$OUT" = "ACTIVE" ]; then
             echo "up=true" >> "$GITHUB_OUTPUT"
           else
             echo "up=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::The app stack is not running (status: $STATUS). Skipping the deploy."
+            echo "::notice::The app stack is not running (status: $OUT). Skipping the deploy."
           fi
 
       - uses: docker/setup-buildx-action@v3
