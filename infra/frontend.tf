@@ -72,6 +72,7 @@ resource "aws_cloudfront_distribution" "main" {
   default_root_object = "index.html"
   price_class         = "PriceClass_All"
   comment             = "${var.project} app"
+  aliases             = [var.domain]
 
   origin {
     origin_id                = "frontend"
@@ -81,12 +82,13 @@ resource "aws_cloudfront_distribution" "main" {
 
   origin {
     origin_id   = "api"
-    domain_name = aws_lb.api.dns_name
+    domain_name = "origin.${var.domain}"
+
 
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "http-only"
+      origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
       origin_read_timeout    = 60
     }
@@ -134,8 +136,12 @@ resource "aws_cloudfront_distribution" "main" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.cloudfront.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
+
+  depends_on = [aws_route53_record.origin, aws_lb_listener.https]
 }
 
 data "aws_iam_policy_document" "frontend_bucket" {

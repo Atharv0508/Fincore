@@ -1,5 +1,5 @@
 output "app_url" {
-  value = "https://${aws_cloudfront_distribution.main.domain_name}"
+  value = "https://${var.domain}"
 }
 
 output "cloudfront_distribution_id" {

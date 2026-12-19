@@ -9,7 +9,7 @@ resource "aws_ecs_cluster" "main" {
 
 locals {
   image   = "${aws_ecr_repository.backend.repository_url}:${var.image_tag}"
-  app_url = "https://${aws_cloudfront_distribution.main.domain_name}"
+  app_url = "https://${var.domain}"
 
   common_env = [
     { name = "APP_ENV", value = "production" },
