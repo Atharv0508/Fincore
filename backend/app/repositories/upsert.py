@@ -15,11 +15,15 @@ async def upsert_by_external_id(
     values: dict[str, Any],
 ) -> uuid.UUID:
     """Insert or update a row keyed by (connection_id, external_id). Returns its id."""
-    stmt = pg_insert(model).values(connection_id=connection_id, **values)
+    insert_stmt = pg_insert(model).values(connection_id=connection_id, **values)
     update_cols = [k for k in values if k != "external_id"]
-    stmt = stmt.on_conflict_do_update(
+    stmt = insert_stmt.on_conflict_do_update(
         index_elements=["connection_id", "external_id"],
-        set_={**{k: stmt.excluded[k] for k in update_cols}, "updated_at": func.now()},
+        set_={
+            **{k: insert_stmt.excluded[k] for k in update_cols},
+            "updated_at": func.now(),
+        },
     ).returning(model.id)
     result = await session.execute(stmt)
-    return result.scalar_one()
+    row_id: uuid.UUID = result.scalar_one()
+    return row_id

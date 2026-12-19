@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Collection, Sequence
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, Subquery, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -58,7 +58,7 @@ def _paid_subquery(connection_id: uuid.UUID, *, net_of_refunds: bool) -> Subquer
         .select_from(Match)
         .join(Payment, Payment.id == Match.payment_id)
     )
-    paid_expr = Payment.gross_amount
+    paid_expr: Any = Payment.gross_amount
     if net_of_refunds:
         refunds = _refunds_subquery(connection_id)
         stmt = stmt.outerjoin(refunds, refunds.c.payment_id == Payment.id)
