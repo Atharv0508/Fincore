@@ -17,6 +17,7 @@ locals {
     { name = "FRONTEND_ORIGIN", value = local.app_url },
     { name = "LLM_BASE_URL", value = var.llm_base_url },
     { name = "LLM_MODEL", value = var.llm_model },
+    { name = "APP_BASE_URL", value = local.app_url },
   ]
 
   common_secrets = [
@@ -24,6 +25,7 @@ locals {
     { name = "JWT_SECRET", valueFrom = aws_ssm_parameter.jwt_secret.arn },
     { name = "ENCRYPTION_KEY", valueFrom = aws_ssm_parameter.encryption_key.arn },
     { name = "LLM_API_KEY", valueFrom = aws_ssm_parameter.llm_api_key.arn },
+    { name = "RESEND_API_KEY", valueFrom = aws_ssm_parameter.resend_api_key.arn },
   ]
 
   container_base = {

@@ -25,5 +25,5 @@ async def test_limits_are_per_user(seed, session) -> None:
     first = await seed.user()
     for _ in range(30):
         await enforce(session, first, "chat")
-    second = await seed.user(email="other@example.com")
+    second = await seed.user()
     await enforce(session, second, "chat")  # does not raise

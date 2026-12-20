@@ -27,6 +27,7 @@ data "aws_iam_policy_document" "read_secrets" {
       aws_ssm_parameter.jwt_secret.arn,
       aws_ssm_parameter.encryption_key.arn,
       aws_ssm_parameter.llm_api_key.arn,
+      aws_ssm_parameter.resend_api_key.arn,
     ]
   }
 }
