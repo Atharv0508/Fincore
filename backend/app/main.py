@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import agent, auth, connections, reconciliation, webhooks
+from app.api import agent, auth, connections, exports, reconciliation, webhooks
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.logging import setup_logging
@@ -22,6 +22,7 @@ app.include_router(connections.router)
 app.include_router(webhooks.router)
 app.include_router(reconciliation.router)
 app.include_router(agent.router)
+app.include_router(exports.router)
 
 
 @app.exception_handler(AppError)

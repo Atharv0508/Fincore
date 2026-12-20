@@ -2,6 +2,7 @@ import base64
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import httpx
 
@@ -27,10 +28,16 @@ async def send_email(
     attachments: Sequence[Attachment] = (),
 ) -> None:
     if not settings.resend_api_key:
-        # Local development: no provider configured, so show the email in the logs instead.
+        # Local development: no provider configured. Log the email and save attachments.
         logger.warning(
             "EMAIL (not sent, no RESEND_API_KEY) to=%s subject=%s\n%s", to, subject, text
         )
+        if attachments:
+            outbox = Path(".email_outbox")
+            outbox.mkdir(exist_ok=True)
+            for a in attachments:
+                (outbox / a.filename).write_bytes(a.content)
+            logger.warning("Attachments saved to %s", outbox.resolve())
         return
 
     payload: dict[str, object] = {

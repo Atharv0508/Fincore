@@ -17,6 +17,7 @@ dependencies = [
   "requests",
   "argon2-cffi",
   "email-validator",
+  "reportlab",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +37,10 @@ strict = true
 [[tool.mypy.overrides]]
 module = "app.integrations.google"
 disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = ["reportlab", "reportlab.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -12,6 +12,7 @@ google-auth
 requests
 argon2-cffi
 email-validator
+reportlab
 
 [dev]
 pytest

@@ -5,6 +5,7 @@ import { ErrorBox, Notice } from '../components/ui'
 import { dateTime, money } from '../lib/format'
 import { useReconcile, useSummary, useSync } from '../lib/queries'
 import type { ReconStatus } from '../lib/types'
+import { ExportPanel } from '../components/ExportPanel'
 
 const STATUS_CARDS: { status: ReconStatus; label: string; tone: string; bar: string }[] = [
   { status: 'paid', label: 'Paid', tone: 'text-[#1E5B3A]', bar: 'bg-[#1E5B3A]' },
@@ -135,6 +136,7 @@ export default function Dashboard() {
           </div>
         )}
       </section>
+      <ExportPanel connectionId={connectionId} />
     </div>
   )
 }

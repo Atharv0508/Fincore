@@ -13,3 +13,4 @@ dist/
 *.tfstate.*
 *.tfvars
 tfplan
+.email_outbox/

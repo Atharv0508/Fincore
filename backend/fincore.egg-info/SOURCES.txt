@@ -11,6 +11,7 @@ app/api/agent.py
 app/api/auth.py
 app/api/connections.py
 app/api/deps.py
+app/api/exports.py
 app/api/reconciliation.py
 app/api/webhooks.py
 app/core/__init__.py
@@ -20,6 +21,7 @@ app/core/exceptions.py
 app/core/logging.py
 app/core/security.py
 app/integrations/__init__.py
+app/integrations/email.py
 app/integrations/google.py
 app/integrations/llm/__init__.py
 app/integrations/llm/base.py
@@ -31,6 +33,7 @@ app/integrations/paypal/mappers.py
 app/models/__init__.py
 app/models/audit_log.py
 app/models/base.py
+app/models/email_token.py
 app/models/enums.py
 app/models/invoice.py
 app/models/match.py
@@ -40,6 +43,7 @@ app/models/proposed_action.py
 app/models/raw_event.py
 app/models/refund.py
 app/models/settlement.py
+app/models/usage_counter.py
 app/models/user.py
 app/repositories/__init__.py
 app/repositories/connection.py
@@ -54,13 +58,18 @@ app/schemas/agent.py
 app/schemas/ai.py
 app/schemas/auth.py
 app/schemas/connection.py
+app/schemas/export.py
 app/schemas/reconciliation.py
 app/services/__init__.py
 app/services/auth.py
 app/services/chat.py
 app/services/connection.py
+app/services/email_verification.py
 app/services/explain.py
+app/services/export.py
+app/services/export_render.py
 app/services/proposals.py
+app/services/rate_limit.py
 app/services/reconcile.py
 app/services/refresh.py
 app/services/review.py
@@ -83,6 +92,7 @@ tests/test_agent_runner.py
 tests/test_agent_tools.py
 tests/test_ai_sanitize.py
 tests/test_auth_tokens.py
+tests/test_export_render.py
 tests/test_google_identity.py
 tests/test_health.py
 tests/test_lease.py
