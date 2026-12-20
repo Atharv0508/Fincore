@@ -2,6 +2,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.fernet import Fernet
 
 from app.core.config import settings
@@ -19,6 +21,22 @@ def encrypt_secret(plain: str) -> str:
 
 def decrypt_secret(token: str) -> str:
     return _fernet().decrypt(token.encode()).decode()
+
+
+_hasher = PasswordHasher()
+# Verified when the email is unknown, so response time doesn't reveal which emails exist.
+DUMMY_HASH = _hasher.hash("not-a-real-password")
+
+
+def hash_password(plain: str) -> str:
+    return _hasher.hash(plain)
+
+
+def verify_password(plain: str, hashed: str) -> bool:
+    try:
+        return _hasher.verify(hashed, plain)
+    except (VerificationError, InvalidHashError):
+        return False
 
 
 def create_access_token(user_id: uuid.UUID) -> str:

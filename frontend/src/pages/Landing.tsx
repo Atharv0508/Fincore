@@ -45,11 +45,29 @@ function Mark() {
   )
 }
 
+function Cta() {
+  const { token } = useAuth()
+  if (token) {
+    return (
+      <Link to="/app" className={primary}>
+        Open your dashboard
+      </Link>
+    )
+  }
+  return (
+    <>
+      <Link to="/signup" className={primary}>
+        Create free account
+      </Link>
+      <Link to="/login" className={quiet}>
+        Sign in
+      </Link>
+    </>
+  )
+}
+
 export default function Landing() {
   const { token } = useAuth()
-  const cta = token
-    ? { to: '/app', label: 'Open your dashboard' }
-    : { to: '/login', label: 'Sign in with Google' }
 
   return (
     <div className="min-h-screen">
@@ -66,9 +84,23 @@ export default function Landing() {
             <a href="#assistant" className="hidden hover:underline sm:inline">
               Assistant
             </a>
-            <Link to={cta.to} className={primary.replace('px-5 py-3 text-base', 'px-4 py-2 text-sm')}>
-              {cta.label}
-            </Link>
+            {token ? (
+              <Link to="/app" className={primary.replace('px-5 py-3 text-base', 'px-4 py-2 text-sm')}>
+                Open your dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="hover:underline">
+                  Sign in
+                </Link>
+                <Link
+                  to="/signup"
+                  className={primary.replace('px-5 py-3 text-base', 'px-4 py-2 text-sm')}
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </header>
@@ -90,9 +122,7 @@ export default function Landing() {
               shows you the ones that don’t add up. You approve every change.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to={cta.to} className={primary}>
-                {cta.label}
-              </Link>
+              <Cta />
               <a href="#how" className={quiet}>
                 See how it works
               </a>
@@ -155,9 +185,7 @@ export default function Landing() {
           See your own invoices reconciled.
         </h2>
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <Link to={cta.to} className={primary}>
-            {cta.label}
-          </Link>
+          <Cta />
           <p className="text-sm text-muted">Connect a PayPal sandbox account to try it.</p>
         </div>
       </section>

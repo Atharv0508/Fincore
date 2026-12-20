@@ -18,7 +18,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<Login key="login" mode="login" />} />
+        <Route path="/signup" element={<Login key="signup" mode="signup" />} />
       <Route element={<RequireAuth />}>
         <Route path="/app" element={<RootRedirect />} />
         <Route path="/connections/new" element={<NewConnection />} />

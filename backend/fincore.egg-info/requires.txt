@@ -4,15 +4,14 @@ pydantic-settings
 sqlalchemy[asyncio]
 asyncpg
 alembic
-redis
 httpx
-celery
-pandas
 rapidfuzz
 cryptography
 PyJWT
 google-auth
 requests
+argon2-cffi
+email-validator
 
 [dev]
 pytest

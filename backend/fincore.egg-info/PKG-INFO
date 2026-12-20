@@ -8,15 +8,14 @@ Requires-Dist: pydantic-settings
 Requires-Dist: sqlalchemy[asyncio]
 Requires-Dist: asyncpg
 Requires-Dist: alembic
-Requires-Dist: redis
 Requires-Dist: httpx
-Requires-Dist: celery
-Requires-Dist: pandas
 Requires-Dist: rapidfuzz
 Requires-Dist: cryptography
 Requires-Dist: PyJWT
 Requires-Dist: google-auth
 Requires-Dist: requests
+Requires-Dist: argon2-cffi
+Requires-Dist: email-validator
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: pytest-asyncio; extra == "dev"

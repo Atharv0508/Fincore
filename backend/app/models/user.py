@@ -13,3 +13,4 @@ class User(UUIDPkMixin, TimestampMixin, Base):
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     role: Mapped[UserRole] = mapped_column(enum_col(UserRole), default=UserRole.OWNER)
     is_active: Mapped[bool] = mapped_column(default=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255))

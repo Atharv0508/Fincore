@@ -1,7 +1,10 @@
+import asyncio
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, UnauthorizedError
+from app.core.security import DUMMY_HASH, hash_password, verify_password
 from app.integrations.google import verify_google_credential
 from app.models import User
 from app.repositories import user as user_repo
@@ -17,6 +20,7 @@ async def login_with_google(session: AsyncSession, credential: str) -> User:
             if user.google_sub not in (None, identity.sub):
                 raise UnauthorizedError("this email is linked to a different Google account")
             user.google_sub = identity.sub  # first Google login for a pre-existing account
+            user.password_hash = None  # Google has just proven ownership of this email
         else:
             user = User(email=identity.email, name=identity.name, google_sub=identity.sub)
             session.add(user)
@@ -28,6 +32,38 @@ async def login_with_google(session: AsyncSession, credential: str) -> User:
             if user is None:
                 raise ConflictError("could not create account") from None
 
+    if not user.is_active:
+        raise UnauthorizedError("account is disabled")
+    return user
+
+
+async def register_with_password(
+    session: AsyncSession, email: str, password: str, name: str
+) -> User:
+    email = email.lower()
+    existing = await user_repo.get_by_email(session, email)
+    if existing is not None:
+        if existing.password_hash is None:
+            raise ConflictError("This email uses Google sign-in. Use “Continue with Google”.")
+        raise ConflictError("An account with this email already exists. Sign in instead.")
+
+    password_hash = await asyncio.to_thread(hash_password, password)  # CPU-heavy by design
+    user = User(email=email, name=name, password_hash=password_hash)
+    session.add(user)
+    try:
+        await session.commit()
+    except IntegrityError:  # two sign-ups with the same email raced
+        await session.rollback()
+        raise ConflictError("An account with this email already exists. Sign in instead.") from None
+    return user
+
+
+async def login_with_password(session: AsyncSession, email: str, password: str) -> User:
+    user = await user_repo.get_by_email(session, email.lower())
+    stored = user.password_hash if user and user.password_hash else DUMMY_HASH
+    valid = await asyncio.to_thread(verify_password, password, stored)
+    if user is None or user.password_hash is None or not valid:
+        raise UnauthorizedError("Invalid email or password")
     if not user.is_active:
         raise UnauthorizedError("account is disabled")
     return user
