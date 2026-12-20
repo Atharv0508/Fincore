@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from app.core.config import settings
 from app.core.database import async_session, engine
 from app.core.logging import setup_logging
+from app.core.telemetry import setup_telemetry
 from app.repositories import connection as connection_repo
 from app.services.refresh import refresh_connection
 
@@ -46,6 +47,7 @@ async def run_cycle(stop: asyncio.Event) -> int:
 
 async def main() -> None:
     setup_logging()
+    setup_telemetry("fincore-worker")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):

@@ -7,8 +7,10 @@ from typing import Any
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import metrics
 from app.core.exceptions import NotFoundError, UpstreamError
 from app.core.security import decrypt_secret
+from app.core.telemetry import traced
 from app.integrations.paypal.client import PayPalAPIError, PayPalClient
 from app.integrations.paypal.mappers import (
     linked_payment_ids,
@@ -52,6 +54,7 @@ async def _store_raw(
     )
 
 
+@traced("sync.connection", on_result=metrics.record_sync)
 async def sync_connection(
     session: AsyncSession, connection_id: uuid.UUID, *, days: int = 30
 ) -> SyncResult:

@@ -18,6 +18,8 @@ locals {
     { name = "LLM_BASE_URL", value = var.llm_base_url },
     { name = "LLM_MODEL", value = var.llm_model },
     { name = "APP_BASE_URL", value = local.app_url },
+    { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otel_endpoint },
+    { name = "OTEL_EXPORTER_OTLP_PROTOCOL", value = "http/protobuf" },
   ]
 
   common_secrets = [
@@ -26,6 +28,7 @@ locals {
     { name = "ENCRYPTION_KEY", valueFrom = aws_ssm_parameter.encryption_key.arn },
     { name = "LLM_API_KEY", valueFrom = aws_ssm_parameter.llm_api_key.arn },
     { name = "RESEND_API_KEY", valueFrom = aws_ssm_parameter.resend_api_key.arn },
+    { name = "OTEL_EXPORTER_OTLP_HEADERS", valueFrom = aws_ssm_parameter.otel_headers.arn },
   ]
 
   container_base = {

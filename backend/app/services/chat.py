@@ -5,11 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.prompts import CHAT_SYSTEM_PROMPT
 from app.agents.runner import run_agent
 from app.agents.tools import TOOL_SPECS, ToolContext, execute_tool
+from app.core import metrics
+from app.core.telemetry import traced
 from app.integrations.llm.base import LLMClient
 from app.models import PayPalConnection, User
 from app.schemas.agent import ChatMessageIn, ChatResponse, ToolCallOut
 
 
+@traced("chat.agent", on_result=metrics.record_chat)
 async def chat(
     session: AsyncSession,
     connection: PayPalConnection,

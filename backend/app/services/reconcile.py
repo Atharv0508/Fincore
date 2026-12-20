@@ -4,7 +4,9 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import metrics
 from app.core.exceptions import NotFoundError
+from app.core.telemetry import traced
 from app.models import AuditLog, Match, Payment
 from app.models.enums import ActorType, MatchStatus
 from app.repositories import connection as connection_repo
@@ -25,6 +27,7 @@ class ReconcileSummary:
     unmatched_payments: int
 
 
+@traced("reconcile.connection", on_result=metrics.record_reconcile)
 async def reconcile_connection(session: AsyncSession, connection_id: uuid.UUID) -> ReconcileSummary:
     if await connection_repo.get_by_id(session, connection_id) is None:
         raise NotFoundError("connection not found")

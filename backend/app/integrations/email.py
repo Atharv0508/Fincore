@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx
 
+from app.core import metrics
 from app.core.config import settings
 from app.core.exceptions import UpstreamError
 
@@ -60,7 +61,10 @@ async def send_email(
                 headers={"Authorization": f"Bearer {settings.resend_api_key}"},
             )
     except httpx.HTTPError as exc:
+        metrics.EMAILS.add(1, {"outcome": "failed"})
         raise UpstreamError("could not reach the email service") from exc
     if response.status_code >= 400:
         logger.error("Resend rejected an email: %s %s", response.status_code, response.text[:300])
+        metrics.EMAILS.add(1, {"outcome": "failed"})
         raise UpstreamError("the email service rejected the message")
+    metrics.EMAILS.add(1, {"outcome": "sent"})

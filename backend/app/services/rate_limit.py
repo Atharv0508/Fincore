@@ -4,6 +4,7 @@ from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import metrics
 from app.core.exceptions import RateLimitError
 from app.models import UsageCounter, User
 
@@ -56,6 +57,7 @@ async def enforce(session: AsyncSession, user: User, kind: str) -> None:
     await session.commit()  # keep the count even when we reject the request
     if exceeded is not None:
         minutes = max(1, round(exceeded / 60))
+        metrics.RATE_LIMITED.add(1, {"kind": kind, "tier": tier})
         raise RateLimitError(
             f"You've reached the assistant limit. Try again in about {minutes} minute(s)."
         )

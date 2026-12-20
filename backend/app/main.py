@@ -6,9 +6,11 @@ from app.api import agent, auth, connections, exports, reconciliation, webhooks
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.logging import setup_logging
+from app.core.telemetry import setup_telemetry
 
 setup_logging()
 app = FastAPI(title="FinCore")
+setup_telemetry("fincore-api", app)
 
 app.add_middleware(
     CORSMiddleware,

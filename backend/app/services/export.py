@@ -6,6 +6,8 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import metrics
+from app.core.telemetry import traced
 from app.integrations.email import Attachment, send_email
 from app.models import Invoice, Payment, PayPalConnection, User
 from app.models.enums import ReconStatus
@@ -147,6 +149,7 @@ async def _tables(session: AsyncSession, connection_id: uuid.UUID, kind: Kind) -
     ]
 
 
+@traced("export.report")
 async def send_report(
     session: AsyncSession, user: User, connection: PayPalConnection, kind: Kind, fmt: Fmt
 ) -> None:
@@ -182,8 +185,8 @@ async def send_report(
         subject=f"Your FinCore report: {connection.label}",
         text=body,
         html=(
-            f"<p>{escape(body)}</p>"
-            f'<p style="color:#4B5F59">Generated {now:%Y-%m-%d %H:%M} UTC.</p>'
+            f'<p>{escape(body)}</p><p style="color:#4B5F59">Generated {now:%Y-%m-%d %H:%M} UTC.</p>'
         ),
         attachments=attachments,
     )
+    metrics.EXPORTS.add(1, {"kind": kind, "format": fmt})

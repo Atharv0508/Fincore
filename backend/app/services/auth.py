@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import metrics
 from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError, UpstreamError
 from app.core.security import DUMMY_HASH, hash_password, verify_password
 from app.integrations.google import verify_google_credential
@@ -78,9 +79,11 @@ async def login_with_password(session: AsyncSession, email: str, password: str) 
     stored = user.password_hash if user and user.password_hash else DUMMY_HASH
     valid = await asyncio.to_thread(verify_password, password, stored)
     if user is None or user.password_hash is None or not valid:
+        metrics.AUTH_EVENTS.add(1, {"method": "password", "outcome": "failed"})
         raise UnauthorizedError("Invalid email or password")
     if not user.is_active:
         raise UnauthorizedError("account is disabled")
+    metrics.AUTH_EVENTS.add(1, {"method": "password", "outcome": "ok"})
     return user
 
 

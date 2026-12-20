@@ -18,6 +18,12 @@ dependencies = [
   "argon2-cffi",
   "email-validator",
   "reportlab",
+  "opentelemetry-api",
+  "opentelemetry-sdk",
+  "opentelemetry-exporter-otlp-proto-http",
+  "opentelemetry-instrumentation-fastapi",
+  "opentelemetry-instrumentation-sqlalchemy",
+  "opentelemetry-instrumentation-httpx",
 ]
 
 [project.optional-dependencies]
