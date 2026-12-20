@@ -11,6 +11,7 @@ from app.repositories import proposal as proposal_repo
 from app.schemas.agent import ChatRequest, ChatResponse, ProposalOut, ProposalPage
 from app.services import chat as chat_service
 from app.services import proposals as proposal_service
+from app.services import rate_limit
 
 router = APIRouter(prefix="/connections/{connection_id}", tags=["agent"])
 
@@ -23,6 +24,7 @@ async def chat(
     session: SessionDep,
     llm: Annotated[LLMClient, Depends(get_llm_client)],
 ) -> ChatResponse:
+    await rate_limit.enforce(session, user, "chat")
     return await chat_service.chat(session, connection, user, body.messages, llm)
 
 

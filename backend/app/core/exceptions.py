@@ -45,3 +45,8 @@ class ConflictError(AppError):
 class NotConfiguredError(AppError):
     status_code = 503
     code = "not_configured"
+
+
+class RateLimitError(AppError):
+    status_code = 429
+    code = "rate_limited"
