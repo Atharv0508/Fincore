@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'reac
 import { useAuth } from '../auth/context'
 import { useConnections, useMe, useProposals, useSummary } from '../lib/queries'
 import { DemoBanner } from './DemoBanner'
+import { Mark } from './Mark'
 import { btnSecondary, inputCls } from './styles'
 
 const TABS: { path: string; label: string; badge?: 'review' | 'proposals' }[] = [
@@ -33,11 +34,12 @@ export default function Layout() {
   const current = active.find((c) => c.id === connectionId)
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-paper">
       <DemoBanner />
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-rule bg-sheet">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-          <Link to="/app" className="font-display text-lg font-extrabold text-slate-900">
+          <Link to="/app" className="flex items-center gap-2 font-display text-lg font-extrabold text-ink">
+            <Mark />
             FinCore
           </Link>
           <div className="flex items-center gap-2">
@@ -67,8 +69,10 @@ export default function Layout() {
                   to={tab.path ? `/c/${connectionId}/${tab.path}` : `/c/${connectionId}`}
                   end={tab.path === ''}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 text-sm font-medium ${
-                      isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                    `border-b-2 px-3 py-2 text-sm font-medium ${
+                      isActive
+                        ? 'border-brand text-ink'
+                        : 'border-transparent text-muted hover:text-ink'
                     }`
                   }
                 >
@@ -83,7 +87,7 @@ export default function Layout() {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-500 lg:inline">{me?.email}</span>
+            <span className="hidden text-muted lg:inline">{me?.email}</span>
             <button className={btnSecondary} onClick={logout}>
               Sign out
             </button>

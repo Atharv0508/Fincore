@@ -2,16 +2,37 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Link, useParams } from 'react-router-dom'
 
 import { useChatStore, type ChatFailure, type Turn } from '../chat/context'
-import { btnPrimary, btnSecondary, inputCls } from '../components/styles'
+import { Mark } from '../components/Mark'
+import { btnPrimary, btnSecondary } from '../components/styles'
 import { ErrorBox } from '../components/ui'
 import { ACTION_LABELS } from '../lib/labels'
 
 const SUGGESTIONS = [
-  'What needs my attention?',
-  'How much is still outstanding?',
-  'Which payments are unmatched?',
+  { title: 'What needs my attention?', hint: 'Exceptions, reviews and unpaid invoices' },
+  { title: 'How much is still outstanding?', hint: 'Totals by currency' },
+  { title: 'Which payments are unmatched?', hint: 'Money with no invoice' },
+  { title: 'Suggest matches I should confirm', hint: 'It proposes, you approve' },
 ]
 const NO_TURNS: Turn[] = []
+
+function Thinking() {
+  return (
+    <div className="flex items-center gap-3" role="status" aria-label="The assistant is thinking">
+      <span className="mt-0.5 shrink-0">
+        <Mark size={22} />
+      </span>
+      <div className="flex gap-1 rounded-lg rounded-tl-none border border-rule bg-paper px-4 py-3">
+        {[0, 150, 300].map((delay) => (
+          <span
+            key={delay}
+            className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted"
+            style={{ animationDelay: `${delay}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function ChatPanel({ connectionId }: { connectionId: string }) {
   const store = useChatStore()
@@ -43,53 +64,105 @@ function ChatPanel({ connectionId }: { connectionId: string }) {
     }
   }
 
+  const empty = messages.length === 0 && !pending
+
   return (
-    <div className="flex h-[72vh] flex-col rounded-xl border border-slate-200 bg-white">
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        {messages.length === 0 && !pending && (
-          <div className="space-y-3 text-center text-sm text-slate-500">
-            <p>Ask about your invoices, payments and reconciliation status.</p>
-            <div className="flex flex-wrap justify-center gap-2">
+    <div className="flex h-[calc(100vh-15rem)] min-h-[30rem] flex-col overflow-hidden rounded border border-rule bg-sheet shadow-[4px_4px_0_var(--color-rule)]">
+      <div className="flex items-center gap-2 border-b border-rule bg-paper px-4 py-2.5">
+        <Mark size={20} />
+        <span className="font-display text-sm font-extrabold text-ink">FinCore assistant</span>
+        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted">
+          <span className="h-2 w-2 rounded-full bg-[#1E5B3A]" aria-hidden="true" />
+          Read-only until you approve
+        </span>
+      </div>
+
+      <div
+        className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+      >
+        {empty && (
+          <div className="mx-auto max-w-2xl space-y-6 py-4 sm:py-8">
+            <div className="text-center">
+              <div className="mb-3 flex justify-center">
+                <Mark size={40} />
+              </div>
+              <h2 className="font-display text-2xl font-extrabold text-ink">
+                Ask your books a question
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                The assistant reads your invoices, payments and matches. It can suggest actions,
+                but nothing happens until you approve it.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
               {SUGGESTIONS.map((s) => (
                 <button
-                  key={s}
-                  onClick={() => submit(s)}
-                  className="rounded-full border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-50"
+                  key={s.title}
+                  onClick={() => submit(s.title)}
+                  className="rounded border border-rule bg-sheet p-3 text-left transition-shadow hover:border-brand hover:shadow-[3px_3px_0_var(--color-rule)]"
                 >
-                  {s}
+                  <span className="block text-sm font-semibold text-ink">{s.title}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{s.hint}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {messages.map((m, index) => (
-          <div key={index} className={m.role === 'user' ? 'flex justify-end' : 'flex'}>
-            <div
-              className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${
-                m.role === 'user' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-900'
-              }`}
-            >
-              <p className="whitespace-pre-wrap">{m.content}</p>
-              {m.tools && m.tools.length > 0 && (
-                <p className="mt-2 text-xs text-slate-500">
-                  Looked at: {[...new Set(m.tools.map((t) => t.name))].join(', ')}
-                </p>
-              )}
-              {m.proposals?.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/c/${connectionId}/proposals`}
-                  className="mt-2 block rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800"
-                >
-                  Waiting for your approval: {ACTION_LABELS[p.action_type]} — {p.reason}
-                </Link>
-              ))}
+        {messages.map((m, index) =>
+          m.role === 'user' ? (
+            <div key={index} className="flex justify-end">
+              <div className="max-w-[85%] rounded-lg rounded-tr-none bg-brand px-4 py-2.5 text-sm text-white sm:max-w-[75%]">
+                <p className="whitespace-pre-wrap">{m.content}</p>
+              </div>
             </div>
-          </div>
-        ))}
+          ) : (
+            <div key={index} className="flex items-start gap-3">
+              <span className="mt-0.5 shrink-0">
+                <Mark size={22} />
+              </span>
+              <div className="max-w-[88%] space-y-2 sm:max-w-[80%]">
+                <div className="rounded-lg rounded-tl-none border border-rule bg-paper px-4 py-3 text-sm text-ink">
+                  <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                </div>
+                {m.tools && m.tools.length > 0 && (
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                    Looked at
+                    {[...new Set(m.tools.map((t) => t.name))].map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-sm border border-rule bg-sheet px-1.5 py-0.5 font-mono text-[11px]"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {m.proposals?.map((p) => (
+                  <Link
+                    key={p.id}
+                    to={`/c/${connectionId}/proposals`}
+                    className="block rounded border border-[#7A5A0B]/40 bg-[#F6EBCB] px-3 py-2 text-xs text-[#7A5A0B] hover:border-[#7A5A0B]"
+                  >
+                    <span className="font-semibold uppercase tracking-wide">
+                      Needs your approval
+                    </span>
+                    <span className="mt-0.5 block text-sm font-medium">
+                      {ACTION_LABELS[p.action_type]}
+                    </span>
+                    <span className="block">{p.reason}</span>
+                    <span className="mt-1 block font-semibold underline">Review in Proposals →</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ),
+        )}
 
-        {pending && <p className="text-sm text-slate-500">Thinking…</p>}
+        {pending && <Thinking />}
         <div ref={bottomRef} />
       </div>
 
@@ -102,19 +175,29 @@ function ChatPanel({ connectionId }: { connectionId: string }) {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="flex gap-2 border-t border-slate-200 p-3">
-        <textarea
-          className={`${inputCls} flex-1 resize-none`}
-          rows={2}
-          maxLength={4000}
-          placeholder="Ask a question… (Enter to send, Shift+Enter for a new line)"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        <button className={btnPrimary} type="submit" disabled={pending || !input.trim()}>
-          Send
-        </button>
+      <form onSubmit={onSubmit} className="border-t border-rule bg-paper p-3">
+        <div className="flex items-end gap-2">
+          <textarea
+            className="max-h-40 flex-1 resize-none rounded border border-rule bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            rows={2}
+            maxLength={4000}
+            aria-label="Message the assistant"
+            placeholder="Ask about your invoices, payments or matches…"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          <button
+            className={`${btnPrimary} h-10 px-5`}
+            type="submit"
+            disabled={pending || !input.trim()}
+          >
+            Send
+          </button>
+        </div>
+        <p className="mt-1.5 text-[11px] text-muted">
+          Enter to send · Shift+Enter for a new line
+        </p>
       </form>
     </div>
   )
@@ -128,12 +211,12 @@ export default function ChatPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Assistant</h1>
-          <p className="text-sm text-slate-500">
-            It reads your data and can propose actions, which you approve under Proposals.
-            The conversation is kept until you sign out or close the tab.
+          <h1 className="font-display text-2xl font-extrabold text-ink">Assistant</h1>
+          <p className="max-w-2xl text-sm text-muted">
+            It reads your data and can propose actions, which you approve under Proposals. The
+            conversation is kept until you sign out or close the tab.
           </p>
         </div>
         <button

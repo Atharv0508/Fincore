@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import { Mark } from '../components/Mark'
 import { btnPrimary, inputCls } from '../components/styles'
 import { ErrorBox } from '../components/ui'
 import { useCreateConnection } from '../lib/queries'
@@ -47,17 +48,21 @@ export default function NewConnection() {
     )
   }
 
-  const label = 'block text-sm font-medium text-slate-700'
+  const label = 'block text-sm font-medium text-ink'
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-paper p-4">
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-md space-y-4 rounded border border-rule bg-sheet p-8 shadow-[4px_4px_0_var(--color-rule)]"
       >
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Connect PayPal</h1>
-          <p className="text-sm text-slate-500">
+          <div className="flex items-center gap-2 font-display text-lg font-extrabold text-ink">
+            <Mark />
+            FinCore
+          </div>
+          <h1 className="mt-3 font-display text-2xl font-extrabold text-ink">Connect PayPal</h1>
+          <p className="text-sm text-muted">
             Credentials are checked with PayPal, then stored encrypted.
           </p>
         </div>
@@ -85,7 +90,7 @@ export default function NewConnection() {
             <option value="live">Live</option>
           </select>
           {form.environment === 'live' && (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-[#7A5A0B]">
               Live mode reads real money data. Use sandbox while you are developing.
             </p>
           )}
@@ -120,7 +125,7 @@ export default function NewConnection() {
 
         <div className="space-y-1">
           <label className={label} htmlFor="webhook_id">
-            Webhook ID <span className="font-normal text-slate-400">(optional)</span>
+            Webhook ID <span className="font-normal text-muted">(optional)</span>
           </label>
           <input
             id="webhook_id"
@@ -136,7 +141,7 @@ export default function NewConnection() {
           <button className={btnPrimary} type="submit" disabled={create.isPending}>
             {create.isPending ? 'Checking with PayPal…' : 'Connect'}
           </button>
-          <Link to="/app" className="text-sm text-slate-600 underline">
+          <Link to="/app" className="text-sm font-medium text-muted underline hover:text-ink">
             Cancel
           </Link>
         </div>

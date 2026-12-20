@@ -34,7 +34,13 @@ export default function Payments() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Payments</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-2xl font-extrabold text-ink">Payments</h1>
+        {payments.data && (
+          <p className="text-sm text-muted tabular-nums">{payments.data.total} total</p>
+        )}
+      </div>
+
       <select
         aria-label="Match state filter"
         className={inputCls}
@@ -48,12 +54,12 @@ export default function Payments() {
       </select>
 
       {payments.error && <ErrorBox error={payments.error} onRetry={() => void payments.refetch()} />}
-      {payments.isPending && <p className="text-slate-500">Loading…</p>}
+      {payments.isPending && <p className="text-muted">Loading…</p>}
 
       {payments.data && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+        <div className="overflow-x-auto rounded border border-rule bg-sheet">
+          <table className="min-w-full text-sm text-ink">
+            <thead className="border-b border-rule bg-paper text-left">
               <tr>
                 <th className={th}>Transaction</th>
                 <th className={th}>Payer</th>
@@ -64,21 +70,31 @@ export default function Payments() {
                 <th className={th}>Invoice</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {payments.data.items.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className="hover:bg-paper/60">
                   <td className={`${td} font-mono text-xs`}>{p.external_id}</td>
                   <td className={td}>{p.payer_email ?? '—'}</td>
                   <td className={tdR}>{money(p.gross_amount, p.currency)}</td>
-                  <td className={tdR}>{money(p.fee_amount, p.currency)}</td>
-                  <td className={tdR}>{money(p.net_amount, p.currency)}</td>
+                  <td className={`${tdR} text-muted`}>{money(p.fee_amount, p.currency)}</td>
+                  <td className={`${tdR} font-semibold`}>{money(p.net_amount, p.currency)}</td>
                   <td className={td}>{shortDate(p.paid_at)}</td>
-                  <td className={td}>{p.invoice_id ? 'Matched' : '—'}</td>
+                  <td className={td}>
+                    {p.invoice_id ? (
+                      <span className="inline-flex rounded-sm bg-[#DDEBDD] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#1E5B3A] ring-1 ring-inset ring-[#1E5B3A]/30">
+                        Matched
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-sm bg-[#F6DDD7] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-stamp ring-1 ring-inset ring-stamp/30">
+                        Unmatched
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
               {payments.data.items.length === 0 && (
                 <tr>
-                  <td className="px-4 py-8 text-center text-slate-500" colSpan={7}>
+                  <td className="px-4 py-8 text-center text-muted" colSpan={7}>
                     No payments match.
                   </td>
                 </tr>

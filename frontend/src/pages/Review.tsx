@@ -15,7 +15,7 @@ const STATUSES = ['suggested', 'confirmed', 'rejected']
 
 function Check({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <span className={ok ? 'text-emerald-700' : 'text-amber-700'}>
+    <span className={`font-semibold ${ok ? 'text-[#1E5B3A]' : 'text-[#7A5A0B]'}`}>
       {ok ? '✓' : '≠'} {label}
     </span>
   )
@@ -45,10 +45,10 @@ function MatchCard({
     invoice.customer_email.toLowerCase() === payment.payer_email.toLowerCase()
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded border border-rule bg-sheet p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Pill tone={MATCH_TONE[match.status]}>{match.status}</Pill>
-        <span className="text-slate-500">
+        <span className="text-muted">
           {match.match_type} · confidence {Math.round(Number(match.confidence) * 100)}%
         </span>
         {payment && (
@@ -58,30 +58,32 @@ function MatchCard({
           </span>
         )}
       </div>
-      {match.reason && <p className="mt-1 text-xs text-slate-500">{match.reason}</p>}
+      {match.reason && <p className="mt-1 text-xs text-muted">{match.reason}</p>}
 
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold uppercase text-slate-500">Invoice</p>
-          <p className="font-medium text-slate-900">{invoice.invoice_number ?? '—'}</p>
-          <p className="text-sm text-slate-700">{invoice.customer_name ?? '—'}</p>
-          <p className="text-xs text-slate-500">{invoice.customer_email ?? '—'}</p>
-          <p className="mt-1 text-sm tabular-nums">{money(invoice.amount, invoice.currency)}</p>
-          <p className="text-xs text-slate-500">Issued {shortDate(invoice.issued_at)}</p>
+      <div className="mt-3 grid gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-2">
+        <div className="bg-paper p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Invoice</p>
+          <p className="mt-1 font-semibold text-ink">{invoice.invoice_number ?? '—'}</p>
+          <p className="text-sm text-ink">{invoice.customer_name ?? '—'}</p>
+          <p className="text-xs text-muted">{invoice.customer_email ?? '—'}</p>
+          <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-ink">
+            {money(invoice.amount, invoice.currency)}
+          </p>
+          <p className="text-xs text-muted">Issued {shortDate(invoice.issued_at)}</p>
         </div>
-        <div>
-          <p className="text-xs font-semibold uppercase text-slate-500">Payment</p>
+        <div className="bg-paper p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Payment</p>
           {payment ? (
             <>
-              <p className="font-mono text-xs text-slate-900">{payment.external_id}</p>
-              <p className="text-xs text-slate-500">{payment.payer_email ?? '—'}</p>
-              <p className="mt-1 text-sm tabular-nums">
+              <p className="mt-1 font-mono text-xs text-ink">{payment.external_id}</p>
+              <p className="text-xs text-muted">{payment.payer_email ?? '—'}</p>
+              <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-ink">
                 {money(payment.gross_amount, payment.currency)}
               </p>
-              <p className="text-xs text-slate-500">Paid {shortDate(payment.paid_at)}</p>
+              <p className="text-xs text-muted">Paid {shortDate(payment.paid_at)}</p>
             </>
           ) : (
-            <p className="text-sm text-slate-500">No payment attached</p>
+            <p className="mt-1 text-sm text-muted">No payment attached</p>
           )}
         </div>
       </div>
@@ -130,19 +132,21 @@ export default function Review() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">Match review</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="font-display text-2xl font-extrabold text-ink">Match review</h1>
+        <p className="text-sm text-muted">
           Suggested matches need a human decision before they count as payments.
         </p>
       </div>
 
-      <div className="flex gap-1">
+      <div className="flex gap-1 border-b border-rule">
         {STATUSES.map((s) => (
           <button
             key={s}
             onClick={() => update({ status: s === 'suggested' ? '' : s, offset: '' })}
-            className={`rounded-lg px-3 py-2 text-sm font-medium capitalize ${
-              s === status ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize ${
+              s === status
+                ? 'border-brand text-ink'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             {s}
@@ -153,7 +157,7 @@ export default function Review() {
       {confirm.error && <ErrorBox error={confirm.error} />}
       {reject.error && <ErrorBox error={reject.error} />}
       {matches.error && <ErrorBox error={matches.error} onRetry={() => void matches.refetch()} />}
-      {matches.isPending && <p className="text-slate-500">Loading…</p>}
+      {matches.isPending && <p className="text-muted">Loading…</p>}
 
       {matches.data && (
         <div className="space-y-3">
@@ -174,7 +178,7 @@ export default function Review() {
             />
           ))}
           {matches.data.items.length === 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+            <div className="rounded border border-rule bg-sheet p-8 text-center text-muted">
               {offset > 0 ? (
                 <button className="underline" onClick={() => update({ offset: '' })}>
                   Back to first page
@@ -186,7 +190,7 @@ export default function Review() {
               )}
             </div>
           )}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded border border-rule bg-sheet">
             <Pagination
               total={matches.data.total}
               limit={PAGE_SIZE}

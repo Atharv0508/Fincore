@@ -44,7 +44,13 @@ export default function Invoices() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Invoices</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-2xl font-extrabold text-ink">Invoices</h1>
+        {invoices.data && (
+          <p className="text-sm text-muted tabular-nums">{invoices.data.total} total</p>
+        )}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         <select
           aria-label="Status filter"
@@ -63,6 +69,7 @@ export default function Invoices() {
           <input
             className={inputCls}
             placeholder="Number, name or email"
+            aria-label="Search invoices"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={100}
@@ -74,12 +81,12 @@ export default function Invoices() {
       </div>
 
       {invoices.error && <ErrorBox error={invoices.error} onRetry={() => void invoices.refetch()} />}
-      {invoices.isPending && <p className="text-slate-500">Loading…</p>}
+      {invoices.isPending && <p className="text-muted">Loading…</p>}
 
       {invoices.data && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+        <div className="overflow-x-auto rounded border border-rule bg-sheet">
+          <table className="min-w-full text-sm text-ink">
+            <thead className="border-b border-rule bg-paper text-left">
               <tr>
                 <th className={th}>Invoice</th>
                 <th className={th}>Customer</th>
@@ -89,26 +96,26 @@ export default function Invoices() {
                 <th className={th}>Issued</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {invoices.data.items.map((inv) => (
-                <tr key={inv.id}>
-                  <td className={`${td} font-medium`}>{inv.invoice_number ?? '—'}</td>
+                <tr key={inv.id} className="hover:bg-paper/60">
+                  <td className={`${td} font-semibold`}>{inv.invoice_number ?? '—'}</td>
                   <td className={td}>
                     <div>{inv.customer_name ?? '—'}</div>
-                    <div className="text-xs text-slate-500">{inv.customer_email}</div>
+                    <div className="text-xs text-muted">{inv.customer_email}</div>
                   </td>
                   <td className={tdR}>{money(inv.amount, inv.currency)}</td>
                   <td className={tdR}>{money(inv.paid_amount, inv.currency)}</td>
                   <td className={td}>
                     <StatusBadge status={inv.recon_status} />
-                    <div className="mt-1 text-xs text-slate-500">PayPal: {inv.status}</div>
+                    <div className="mt-1 text-xs text-muted">PayPal: {inv.status}</div>
                   </td>
                   <td className={td}>{shortDate(inv.issued_at)}</td>
                 </tr>
               ))}
               {invoices.data.items.length === 0 && (
                 <tr>
-                  <td className="px-4 py-8 text-center text-slate-500" colSpan={6}>
+                  <td className="px-4 py-8 text-center text-muted" colSpan={6}>
                     No invoices match.
                   </td>
                 </tr>

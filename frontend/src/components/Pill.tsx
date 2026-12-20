@@ -3,17 +3,17 @@ import type { ReactNode } from 'react'
 import type { Tone } from '../lib/types'
 
 const TONES: Record<Tone, string> = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  amber: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  slate: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-  red: 'bg-red-50 text-red-700 ring-red-600/20',
-  blue: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+  green: 'bg-[#DDEBDD] text-[#1E5B3A] ring-[#1E5B3A]/30',
+  amber: 'bg-[#F6EBCB] text-[#7A5A0B] ring-[#7A5A0B]/30',
+  slate: 'bg-paper text-muted ring-rule',
+  red: 'bg-[#F6DDD7] text-stamp ring-stamp/30',
+  blue: 'bg-[#DCE3F7] text-brand-dark ring-brand/30',
 }
 
 export default function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${TONES[tone]}`}
+      className={`inline-flex rounded-sm px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ring-1 ring-inset ${TONES[tone]}`}
     >
       {children}
     </span>
