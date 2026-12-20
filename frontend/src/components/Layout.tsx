@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'reac
 
 import { useAuth } from '../auth/context'
 import { useConnections, useMe, useProposals, useSummary } from '../lib/queries'
+import { DemoBanner } from './DemoBanner'
 import { btnSecondary, inputCls } from './styles'
 
 const TABS: { path: string; label: string; badge?: 'review' | 'proposals' }[] = [
@@ -33,6 +34,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <DemoBanner />
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
           <Link to="/app" className="font-display text-lg font-extrabold text-slate-900">

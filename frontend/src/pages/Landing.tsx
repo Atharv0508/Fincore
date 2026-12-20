@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { DemoButton } from '../components/DemoButton'
 import MatchCard from '../landing/MatchCard'
 
 const wrap = 'mx-auto max-w-6xl px-6 sm:pl-20'
@@ -62,6 +63,7 @@ function Cta() {
       <Link to="/login" className={quiet}>
         Sign in
       </Link>
+      <DemoButton className={quiet} />
     </>
   )
 }

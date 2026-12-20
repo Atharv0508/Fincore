@@ -16,6 +16,7 @@ class UserOut(BaseModel):
     email: str
     name: str | None
     role: UserRole
+    is_demo: bool
 
 
 class TokenOut(BaseModel):

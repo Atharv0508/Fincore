@@ -42,14 +42,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [finish],
   ) 
 
+  const loginDemo = useCallback(
+    async () => finish(await api<TokenOut>('/auth/demo', { method: 'POST' })),
+    [finish],
+  )
+
   useEffect(() => {
     setUnauthorizedHandler(logout)
     return () => setUnauthorizedHandler(null)
   }, [logout])
 
   const value = useMemo(
-    () => ({ token, login, loginWithPassword, register, logout }),
-    [token, login, loginWithPassword, register, logout],
+    () => ({ token, login, loginWithPassword, register, loginDemo, logout }),
+    [token, login, loginWithPassword, register, loginDemo, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

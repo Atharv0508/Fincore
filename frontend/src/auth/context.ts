@@ -5,6 +5,7 @@ export interface AuthState {
   login: (credential: string) => Promise<void>
   loginWithPassword: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, name: string) => Promise<void>
+  loginDemo: () => Promise<void>
   logout: () => void
 }
 

@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import PayPalConnection
+from app.models import PayPalConnection, User
 from app.models.enums import ConnectionStatus
 
 
@@ -36,10 +36,14 @@ async def list_for_user(session: AsyncSession, user_id: uuid.UUID) -> Sequence[P
 async def list_active(
     session: AsyncSession,
 ) -> list[tuple[uuid.UUID, datetime | None]]:
-    """Active connections as (id, last_synced_at), least recently synced first."""
+    """Active connections as (id, last_synced_at), least recently synced first.
+
+    Demo connections are skipped: their credentials are fake.
+    """
     result = await session.execute(
         select(PayPalConnection.id, PayPalConnection.last_synced_at)
-        .where(PayPalConnection.status == ConnectionStatus.ACTIVE)
+        .join(User, User.id == PayPalConnection.user_id)
+        .where(PayPalConnection.status == ConnectionStatus.ACTIVE, User.is_demo.is_(False))
         .order_by(PayPalConnection.last_synced_at.asc().nulls_first())
     )
     return [(row[0], row[1]) for row in result.all()]

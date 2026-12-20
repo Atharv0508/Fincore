@@ -32,3 +32,9 @@ async def register(body: RegisterRequest, session: SessionDep) -> TokenOut:
 async def password_login(body: LoginRequest, session: SessionDep) -> TokenOut:
     user = await auth_service.login_with_password(session, body.email, body.password)
     return TokenOut(access_token=create_access_token(user.id))
+
+
+@router.post("/demo", response_model=TokenOut)
+async def demo_login(session: SessionDep) -> TokenOut:
+    user = await auth_service.login_demo(session)
+    return TokenOut(access_token=create_access_token(user.id))

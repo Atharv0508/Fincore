@@ -1,4 +1,4 @@
-from sqlalchemy import String
+from sqlalchemy import String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDPkMixin
@@ -14,3 +14,4 @@ class User(UUIDPkMixin, TimestampMixin, Base):
     role: Mapped[UserRole] = mapped_column(enum_col(UserRole), default=UserRole.OWNER)
     is_active: Mapped[bool] = mapped_column(default=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    is_demo: Mapped[bool] = mapped_column(default=False, server_default=false())

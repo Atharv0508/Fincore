@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/context'
+import { DemoButton } from '../components/DemoButton'
 import { ApiError } from '../lib/api'
 
 const field =
@@ -134,6 +135,11 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
             {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
           </button>
         </form>
+
+        <DemoButton
+          onError={setError}
+          className="w-full rounded border border-rule px-4 py-2.5 text-sm font-semibold text-ink hover:bg-paper"
+        />
 
         <p className="text-sm text-muted">
           {signup ? (

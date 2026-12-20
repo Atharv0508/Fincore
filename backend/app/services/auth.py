@@ -3,7 +3,7 @@ import asyncio
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, UnauthorizedError
+from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError
 from app.core.security import DUMMY_HASH, hash_password, verify_password
 from app.integrations.google import verify_google_credential
 from app.models import User
@@ -66,4 +66,14 @@ async def login_with_password(session: AsyncSession, email: str, password: str) 
         raise UnauthorizedError("Invalid email or password")
     if not user.is_active:
         raise UnauthorizedError("account is disabled")
+    return user
+
+
+DEMO_EMAIL = "demo@fincore.live"
+
+
+async def login_demo(session: AsyncSession) -> User:
+    user = await user_repo.get_by_email(session, DEMO_EMAIL)
+    if user is None or not user.is_demo or not user.is_active:
+        raise NotFoundError("The demo is not available right now")
     return user
