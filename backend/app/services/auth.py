@@ -1,13 +1,18 @@
 import asyncio
+import logging
+from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError
+from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError, UpstreamError
 from app.core.security import DUMMY_HASH, hash_password, verify_password
 from app.integrations.google import verify_google_credential
 from app.models import User
 from app.repositories import user as user_repo
+from app.services.email_verification import send_verification_email
+
+logger = logging.getLogger(__name__)
 
 
 async def login_with_google(session: AsyncSession, credential: str) -> User:
@@ -21,8 +26,14 @@ async def login_with_google(session: AsyncSession, credential: str) -> User:
                 raise UnauthorizedError("this email is linked to a different Google account")
             user.google_sub = identity.sub  # first Google login for a pre-existing account
             user.password_hash = None  # Google has just proven ownership of this email
+            user.email_verified_at = user.email_verified_at or datetime.now(UTC)
         else:
-            user = User(email=identity.email, name=identity.name, google_sub=identity.sub)
+            user = User(
+                email=identity.email,
+                name=identity.name,
+                google_sub=identity.sub,
+                email_verified_at=datetime.now(UTC),
+            )
             session.add(user)
         try:
             await session.commit()
@@ -55,6 +66,10 @@ async def register_with_password(
     except IntegrityError:  # two sign-ups with the same email raced
         await session.rollback()
         raise ConflictError("An account with this email already exists. Sign in instead.") from None
+    try:
+        await send_verification_email(session, user)
+    except UpstreamError:
+        logger.exception("could not send the verification email for %s", user.id)
     return user
 
 

@@ -1,14 +1,18 @@
 import { Navigate, Outlet } from 'react-router-dom'
 
-import { ChatProvider } from '../chat/ChatProvider'
+import { FullPage } from '../components/ui'
+import { useMe } from '../lib/queries'
+import VerifyEmailGate from '../pages/VerifyEmailGate'
 import { useAuth } from './context'
+
+function VerifiedOnly() {
+  const { data: me, isPending } = useMe()
+  if (isPending) return <FullPage>Loading…</FullPage>
+  if (me && !me.email_verified) return <VerifyEmailGate email={me.email} />
+  return <Outlet />
+}
 
 export function RequireAuth() {
   const { token } = useAuth()
-  if (!token) return <Navigate to="/login" replace />
-  return (
-    <ChatProvider>
-      <Outlet />
-    </ChatProvider>
-  )
+  return token ? <VerifiedOnly /> : <Navigate to="/login" replace />
 }

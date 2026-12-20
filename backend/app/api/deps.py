@@ -6,7 +6,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
+from app.core.exceptions import (
+    BadRequestError,
+    EmailNotVerifiedError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+)
 from app.core.security import decode_access_token
 from app.models import PayPalConnection, User
 from app.models.enums import ConnectionStatus
@@ -16,6 +22,8 @@ from app.repositories import user as user_repo
 bearer_scheme = HTTPBearer(auto_error=False)
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+UNVERIFIED_OK = {"/auth/me", "/auth/resend-verification"}
 
 
 def _enforce_demo_limits(request: Request) -> None:
@@ -38,6 +46,8 @@ async def get_current_user(
         raise UnauthorizedError("invalid or expired token")
     if user.is_demo:
         _enforce_demo_limits(request)
+    if user.email_verified_at is None and request.url.path not in UNVERIFIED_OK:
+        raise EmailNotVerifiedError("Verify your email to continue.")
     return user
 
 

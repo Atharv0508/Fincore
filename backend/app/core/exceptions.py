@@ -50,3 +50,8 @@ class NotConfiguredError(AppError):
 class RateLimitError(AppError):
     status_code = 429
     code = "rate_limited"
+
+
+class EmailNotVerifiedError(AppError):
+    status_code = 403
+    code = "email_not_verified"

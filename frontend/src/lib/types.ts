@@ -11,6 +11,7 @@ export interface User {
   name: string | null
   role: string
   is_demo: boolean
+  email_verified: boolean
 }
 
 export interface Connection {

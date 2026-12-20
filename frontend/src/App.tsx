@@ -13,6 +13,7 @@ import Proposals from './pages/Proposals'
 import RootRedirect from './pages/RootRedirect'
 import Review from './pages/Review'
 import Landing from './pages/Landing'
+import VerifyEmail from './pages/VerifyEmail'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login key="login" mode="login" />} />
         <Route path="/signup" element={<Login key="signup" mode="signup" />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route element={<RequireAuth />}>
         <Route path="/app" element={<RootRedirect />} />
         <Route path="/connections/new" element={<NewConnection />} />

@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 60.0
     sync_interval_minutes: int = 15
+    resend_api_key: str | None = None
+    email_from: str = "FinCore <noreply@fin-core.live>"
+    app_base_url: str = "http://localhost:5173"  # used for links in emails
 
 
 settings = Settings()  # type: ignore[call-arg]

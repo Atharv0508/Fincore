@@ -1,5 +1,6 @@
 from app.models.audit_log import AuditLog
 from app.models.base import Base
+from app.models.email_token import EmailToken
 from app.models.invoice import Invoice
 from app.models.match import Match
 from app.models.payment import Payment
@@ -24,4 +25,5 @@ __all__ = [
     "Settlement",
     "User",
     "UsageCounter",
+    "EmailToken",
 ]

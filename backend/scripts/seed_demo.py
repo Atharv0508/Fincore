@@ -52,6 +52,7 @@ async def main() -> None:
             session.add(user)
         user.is_demo = True
         user.is_active = True
+        user.email_verified_at = user.email_verified_at or now
         user.password_hash = None  # nobody can sign in with a password
         user.google_sub = None
         await session.flush()
